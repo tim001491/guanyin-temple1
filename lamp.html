@@ -199,7 +199,7 @@ button { font-family: inherit; }
   width: var(--s);
   height: calc(var(--s) * 1.12);
   margin-top: 8px;
-  touch-action: manipulation;
+  touch-action: pan-y;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -896,7 +896,7 @@ textarea { min-height: 68px; resize: none; }
     <p class="subtitle">點亮一盞光明球燈　讓心願化作光　環繞菩薩流轉</p>
     <p class="counter" id="counter" aria-live="polite">光球正在亮起…</p>
 
-    <p class="hint">輕觸光球裡的光點，看看每一份祈願</p>
+    <p class="hint">輕觸光球裡的光點，看看每一份祈願；左右滑動可以轉動光球</p>
     <nav class="topbar" aria-label="頁面連結">
       <a class="chip-link" id="homeLink" href="index.html">‹ 觀音靈籤</a>
       <button class="chip-link" id="myBtn" type="button">我的光明球燈<span class="n" id="myCount" hidden></span></button>
@@ -1409,6 +1409,7 @@ textarea { min-height: 68px; resize: none; }
       ctx[k].setTransform(geo.dpr, 0, 0, geo.dpr, 0, 0);
     }
     resizeSky();
+    if (orb3d) orb3d.layout();
   }
 
   // 預先畫好光點圖樣，每一格動畫直接貼上，手機也跑得順
@@ -1736,7 +1737,7 @@ textarea { min-height: 68px; resize: none; }
     const v = easeInOut(clamp01((tau - T_RISE) / (T_DIVE - T_RISE)));
     const a = { x: 0, y: TOP_Y, z: 1.01 };
     const ctrl = { x: 0, y: TOP_Y + 0.06, z: 0.5 };
-    const b = orbitPos(c.lamp.orbit, t, { x: 0, y: 0, z: 0 });
+    const b = rot(orbitPos(c.lamp.orbit, t, { x: 0, y: 0, z: 0 }), { x: 0, y: 0, z: 0 });
     const q = (p0, p1, p2) => (1 - v) * (1 - v) * p0 + 2 * (1 - v) * v * p1 + v * v * p2;
     return { x: q(a.x, ctrl.x, b.x), y: q(a.y, ctrl.y, b.y), z: q(a.z, ctrl.z, b.z) };
   }
@@ -1929,6 +1930,340 @@ textarea { min-height: 68px; resize: none; }
     skyCtx.globalAlpha = 1;
   }
 
+  // ===== 3D 光球（Three.js）=====
+  // 載入成功就改用真 3D：光點有前後遠近、會被菩薩擋住，左右滑動可以轉動整顆光球。
+  // 載入失敗或手機不支援 WebGL 時，維持上面原本的平面畫法。
+  let orb3d = null;
+  const view = { yaw: 0, pitch: 0, vYaw: 0, vPitch: 0, drag: null, justDragged: false };
+  // 依目前轉動的角度換算座標（先左右轉，再上下轉；y 向下為正）
+  function rot(p, out) {
+    const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);
+    const x = p.x * cy + p.z * sy;
+    let z = -p.x * sy + p.z * cy;
+    const cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+    const y = p.y * cp + z * sp;
+    z = -p.y * sp + z * cp;
+    out.x = x; out.y = y; out.z = z;
+    return out;
+  }
+
+  // 左右滑動轉動光球；上下滑動仍然是捲動頁面
+  stage.addEventListener('pointerdown', (e) => {
+    if (!orb3d) return;
+    view.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: performance.now(), on: false };
+    view.vYaw = 0; view.vPitch = 0;
+  });
+  stage.addEventListener('pointermove', (e) => {
+    const d = view.drag;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      d.on = true;
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    const k = 3.2 / Math.max(240, geo.w);
+    const now = performance.now();
+    const ddt = Math.max(0.008, (now - d.lt) / 1000);
+    const mx = e.clientX - d.lx, my = e.clientY - d.ly;
+    view.yaw += mx * k;
+    view.pitch = Math.max(-0.45, Math.min(0.45, view.pitch + my * k * 0.6));
+    view.vYaw = (mx * k) / ddt;
+    view.vPitch = (my * k * 0.6) / ddt;
+    d.lx = e.clientX; d.ly = e.clientY; d.lt = now;
+  });
+  const endDrag3D = (e) => {
+    const d = view.drag;
+    if (!d || d.id !== e.pointerId) return;
+    if (d.on) {
+      view.justDragged = true;
+      setTimeout(() => { view.justDragged = false; }, 350);
+      if (performance.now() - d.lt > 90) { view.vYaw = 0; view.vPitch = 0; }
+    }
+    view.drag = null;
+  };
+  stage.addEventListener('pointerup', endDrag3D);
+  stage.addEventListener('pointercancel', endDrag3D);
+
+  async function init3D() {
+    let T;
+    try { T = await import('./lamp/three-lite.js'); } catch (e) { return; }
+    const canvas = document.createElement('canvas');
+    canvas.className = 'layer gl';
+    canvas.setAttribute('aria-hidden', 'true');
+    let renderer;
+    try {
+      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+    } catch (e) { return; }
+    renderer.setClearColor(0x000000, 0);
+    const scene = new T.Scene();
+    const D = 10;
+    const camera = new T.PerspectiveCamera(30, 1, 1, 40);
+    camera.position.set(0, 0, D);
+
+    const texCache = new Map();
+    const tex = (hex) => {
+      let t = texCache.get(hex);
+      if (!t) { t = new T.CanvasTexture(sprite(hex)); t.colorSpace = T.SRGBColorSpace; texCache.set(hex, t); }
+      return t;
+    };
+    const sparkTex = new T.CanvasTexture(sparkle);
+    sparkTex.colorSpace = T.SRGBColorSpace;
+    const makeSprite = (map, additive) => {
+      const sp = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending }));
+      sp.visible = false;
+      scene.add(sp);
+      return sp;
+    };
+    const v3 = new T.Vector3();
+    const place = (sp, p, size, alpha) => {
+      sp.position.set(p.x, -p.y, p.z);
+      sp.scale.set(size, size, 1);
+      sp.material.opacity = Math.min(1, Math.max(0, alpha));
+      sp.visible = alpha > 0.002;
+    };
+    // 立體座標 → 畫面座標（給點選、標籤、光屑使用）
+    const project = (p, out) => {
+      v3.set(p.x, -p.y, p.z).project(camera);
+      out.x = ((v3.x + 1) / 2) * geo.w;
+      out.y = ((1 - v3.y) / 2) * geo.h;
+      return out;
+    };
+
+    // 菩薩：一張畫在光球中心的圖。先用不透明的部分寫入深度（擋住後面的光點），再畫出半透明的完整圖樣
+    const img = document.querySelector('.guanyin');
+    const gTex = new T.TextureLoader().load(img.currentSrc || img.src);
+    gTex.colorSpace = T.SRGBColorSpace;
+    const plane = new T.PlaneGeometry(1, 1);
+    const mask = new T.Mesh(plane, new T.MeshBasicMaterial({ map: gTex, alphaTest: 0.5, colorWrite: false }));
+    const statue = new T.Mesh(plane, new T.MeshBasicMaterial({ map: gTex, transparent: true, depthWrite: false }));
+    mask.renderOrder = -1;
+    scene.add(mask, statue);
+
+    // 會跟著轉動的部分：光球經緯線、兩圈金色光環
+    const spin = new T.Group();
+    scene.add(spin);
+    const loop = (pts, color, opacity) => {
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+      const l = new T.LineLoop(g, new T.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+      return l;
+    };
+    const wire = new T.Group();
+    wire.rotation.z = 0.18;
+    const WR = 0.985;
+    for (let k = 0; k < 6; k++) {
+      const pts = [];
+      const lam = (k / 6) * Math.PI;
+      for (let i = 0; i < 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        pts.push(Math.cos(a) * Math.cos(lam) * WR, Math.sin(a) * WR, Math.cos(a) * Math.sin(lam) * WR);
+      }
+      wire.add(loop(pts, 0xd6ccff, 0.11));
+    }
+    for (const lat of [-0.62, -0.32, 0, 0.32, 0.62]) {
+      const pts = [];
+      const r = Math.cos(lat) * WR;
+      for (let i = 0; i < 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        pts.push(Math.cos(a) * r, Math.sin(lat) * WR, Math.sin(a) * r);
+      }
+      wire.add(loop(pts, 0xd6ccff, 0.09));
+    }
+    spin.add(wire);
+    for (const ring of rings) {
+      const o = { rad: ring.rad, incl: ring.incl, roll: ring.roll, speed: 0, phase: 0 };
+      const pts = [];
+      for (let i = 0; i < 160; i++) {
+        o.phase = (i / 160) * Math.PI * 2;
+        const p = orbitPos(o, 0, { x: 0, y: 0, z: 0 });
+        pts.push(p.x, -p.y, p.z);
+      }
+      spin.add(loop(pts, 0xffdea0, ring.alpha * 0.75));
+      ring.sprites = Array.from({ length: ring.beads }, () => makeSprite(tex(GOLD), true));
+    }
+    for (const d of dust) d.sprite = makeSprite(tex(d.warm ? GOLD : '#e6e0ff'), true);
+
+    // 點燈儀式的光點與拖尾
+    const seed = { body: makeSprite(tex(GOLD)), core: makeSprite(tex('#fff8e6'), true), spark: makeSprite(sparkTex, true), trail: Array.from({ length: 60 }, () => makeSprite(tex(GOLD), true)) };
+
+    const lampSprites = new Map();
+    const P = { x: 0, y: 0, z: 0 };
+    const S = { x: 0, y: 0 };
+
+    function layout() {
+      const w = geo.w, h = geo.h;
+      if (!w || !h) return;
+      renderer.setPixelRatio(geo.dpr);
+      renderer.setSize(w, h, false);
+      // 讓光球中心落在 (cx, cy)，半徑 1 剛好等於 R 個像素，和平面版一致
+      const Hf = 2 * Math.max(geo.cy, h - geo.cy);
+      camera.fov = (2 * Math.atan(Hf / (2 * D * geo.R)) * 180) / Math.PI;
+      camera.aspect = w / Hf;
+      camera.setViewOffset(w, Hf, 0, Hf / 2 - geo.cy, w, h);
+      camera.updateProjectionMatrix();
+      // 菩薩圖的位置和大小與原本的 <img> 相同
+      const s = w;
+      const orbL = s * 0.08, orbW = s * 0.84;
+      const iw = orbW * 0.809;
+      const ih = iw * (844 / 812);
+      const ix = orbL + orbW * 0.096 + iw / 2;
+      const iy = orbL + orbW * 0.097 + ih / 2;
+      for (const m of [mask, statue]) {
+        m.scale.set(iw / geo.R, ih / geo.R, 1);
+        m.position.set((ix - geo.cx) / geo.R, -(iy - geo.cy) / geo.R, 0);
+      }
+    }
+
+    function updateView(dt) {
+      if (view.drag && view.drag.on) return;
+      view.yaw += view.vYaw * dt;
+      view.vYaw *= Math.pow(0.12, dt);
+      view.pitch += view.vPitch * dt;
+      view.vPitch *= Math.pow(0.05, dt);
+      view.pitch += (0 - view.pitch) * Math.min(1, dt * 0.9); // 慢慢回到正面
+      view.pitch = Math.max(-0.45, Math.min(0.45, view.pitch));
+    }
+
+    function render(t, now, dt) {
+      updateView(dt);
+      spin.rotation.set(view.pitch, view.yaw, 0);
+      wire.rotation.y = t * 0.03;
+      const boost = prayBoost(now);
+
+      for (const ring of rings) {
+        const o = { rad: ring.rad, incl: ring.incl, roll: ring.roll, speed: 0, phase: 0 };
+        ring.sprites.forEach((sp, k) => {
+          o.phase = t * ring.speed + (k / ring.beads) * Math.PI * 2;
+          rot(orbitPos(o, 0, P), P);
+          place(sp, P, 0.07 + 0.04 * (P.z + 1) / 2, 0.55 + 0.4 * (P.z / ring.rad + 1) / 2);
+        });
+      }
+      for (const d of dust) {
+        rot(orbitPos(d.o, t * 0.8, P), P);
+        place(d.sprite, P, d.s * (0.8 + 0.4 * (P.z + 1) / 2), d.a * (0.6 + 0.4 * Math.sin(t * 1.7 + d.o.tw)));
+      }
+
+      // 每一盞光明球燈
+      const seen = new Set();
+      const ctop = ctx.top;
+      for (const L of state.lamps) {
+        let sp = lampSprites.get(L.id);
+        if (!sp) { sp = makeSprite(tex(L.color)); lampSprites.set(L.id, sp); }
+        seen.add(L.id);
+        if (L.hideUntil && now < L.hideUntil) { sp.visible = false; L._sx = null; continue; }
+        orbitPos(L.orbit, t, P);
+        if (L.arrive) {
+          const k = clamp01((now - L.arrive.start) / L.arrive.dur);
+          if (k < 1) {
+            const e = easeInOut(k);
+            P.x = lerp(L.arrive.x, P.x, e); P.y = lerp(L.arrive.y, P.y, e); P.z = lerp(L.arrive.z, P.z, e);
+          } else L.arrive = null;
+        }
+        rot(P, P);
+        project(P, S);
+        L._sx = S.x; L._sy = S.y; L._z = P.z;
+        const behind = P.z < 0;
+        const depth = clamp01((P.z + 0.9) / 1.8);
+        let size = 0.2 * (0.68 + 0.5 * depth) * (1 + Math.min(0.6, Math.log2(1 + (L.b || 0)) * 0.12)) * (1 + boost);
+        let alpha = (behind ? 0.62 + 0.3 * depth : 0.86 + 0.14 * depth) * (0.86 + 0.14 * Math.sin(t * 2.1 + L.orbit.tw));
+        if (L.pulse) {
+          const k = (now - L.pulse) / 1700;
+          if (k > 0 && k < 1) { size *= 1 + 0.95 * Math.sin(k * Math.PI); alpha = Math.min(1, alpha + 0.3); } else if (k >= 1) L.pulse = 0;
+        }
+        if (L.fadeIn) {
+          const k = (now - L.fadeIn) / 1400;
+          if (k < 1) {
+            alpha *= clamp01(k);
+            if (!L.sparked && k > 0.05) { L.sparked = true; burst(L._sx, L._sy, L.color, 14, 0.7); }
+          } else L.fadeIn = 0;
+        }
+        place(sp, P, size, alpha);
+        if (L === state.selected || isMine(L.id)) {
+          const sel = L === state.selected;
+          const px = size * geo.R * (D / (D - P.z));
+          ctop.globalAlpha = sel ? (behind ? 0.6 : 0.95) : behind ? 0.25 : 0.5;
+          ctop.strokeStyle = sel ? '#fff3d1' : 'rgba(255, 222, 160, 0.9)';
+          ctop.lineWidth = sel ? 1.6 : 1;
+          ctop.beginPath();
+          ctop.arc(S.x, S.y, px * (sel ? 0.42 + 0.05 * Math.sin(now / 180) : 0.36), 0, Math.PI * 2);
+          ctop.stroke();
+          ctop.globalAlpha = 1;
+        }
+      }
+      for (const [id, sp] of lampSprites) {
+        if (!seen.has(id)) { scene.remove(sp); sp.material.dispose(); lampSprites.delete(id); }
+      }
+
+      renderCeremony(t, now);
+      renderer.render(scene, camera);
+    }
+
+    function renderCeremony(t, now) {
+      const c = ceremony;
+      const hide = () => { seed.body.visible = seed.core.visible = seed.spark.visible = false; for (const s of seed.trail) s.visible = false; };
+      if (!c) { hide(); return; }
+      const tau = (now - c.start) / 1000;
+      if (tau >= T_DIVE) { ceremony = null; hide(); return; }
+      const p = seedPosition(c, tau, t);
+      const s = project(p, { x: 0, y: 0 });
+      c.trail.push({ s, p });
+      if (c.trail.length > 60) c.trail.shift();
+      if (!reduceMotion && p.z > -0.2 && Math.random() < 0.7) {
+        const a = Math.random() * Math.PI * 2;
+        particles.push({ x: s.x, y: s.y, vx: Math.cos(a) * geo.R * 0.12, vy: Math.sin(a) * geo.R * 0.12 + geo.R * 0.1, life: 0, max: 0.8 + Math.random() * 0.7, s: geo.R * (0.015 + Math.random() * 0.025), color: Math.random() < 0.5 ? c.lamp.color : GOLD });
+      }
+      if (tau < T_BIRTH) {
+        const g0 = ctx.top;
+        for (let k = 0; k < 3; k++) {
+          const ph = (tau / T_BIRTH + k / 3) % 1;
+          g0.globalAlpha = 0.6 * (1 - ph);
+          g0.strokeStyle = 'rgba(255, 236, 190, 0.9)';
+          g0.lineWidth = 1.5;
+          g0.beginPath();
+          g0.ellipse(s.x, s.y, geo.R * 0.5 * (1 - ph), geo.R * 0.12 * (1 - ph), 0, 0, Math.PI * 2);
+          g0.stroke();
+        }
+        g0.globalAlpha = 1;
+      }
+      const grow = tau < T_BIRTH ? smooth(0, 1, tau / T_BIRTH) : 1;
+      const size = (0.5 + 0.06 * Math.sin(now / 140)) * grow;
+      const behind = p.z < 0;
+      if (seed.body.material.map !== tex(c.lamp.color)) {
+        seed.body.material.map = tex(c.lamp.color);
+        for (const s2 of seed.trail) s2.material.map = tex(c.lamp.color);
+        seed.body.material.needsUpdate = true;
+        for (const s2 of seed.trail) s2.material.needsUpdate = true;
+      }
+      const n = c.trail.length;
+      seed.trail.forEach((sp, i) => {
+        const q = c.trail[i];
+        if (!q || i >= n - 1) { sp.visible = false; return; }
+        const k = i / n;
+        place(sp, q.p, 0.32 * k * grow, 0.7 * k * (q.p.z < 0 ? 0.7 : 1));
+      });
+      place(seed.body, p, size, behind ? 0.8 : 1);
+      place(seed.core, p, size * 0.42, 1);
+      place(seed.spark, p, size * 1.5, (behind ? 0.45 : 0.9) * grow);
+      seed.spark.material.rotation = now / 900;
+    }
+
+    layout();
+    // 確認真的畫得出來才切換，避免某些手機黑畫面
+    try { renderer.render(scene, camera); } catch (e) { return; }
+    const midLayer = layer.mid;
+    midLayer.parentNode.insertBefore(canvas, midLayer.nextSibling);
+    img.style.visibility = 'hidden';
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      orb3d = null;
+      img.style.visibility = '';
+      canvas.remove();
+    });
+    orb3d = { layout, render };
+    stage.classList.add('is-3d');
+  }
+
   // ===== 動畫主迴圈 =====
   let heroVisible = true;
   let lastFrame = performance.now();
@@ -1941,11 +2276,14 @@ textarea { min-height: 68px; resize: none; }
       ctx.back.clearRect(0, 0, geo.w, geo.h);
       ctx.mid.clearRect(0, 0, geo.w, geo.h);
       ctx.top.clearRect(0, 0, geo.w, geo.h);
-      drawWire(ctx.back, t);
-      drawRings(t);
-      drawDust(t);
-      drawLamps(t, now);
-      drawCeremony(t, now);
+      if (orb3d) orb3d.render(t, now, dt);
+      else {
+        drawWire(ctx.back, t);
+        drawRings(t);
+        drawDust(t);
+        drawLamps(t, now);
+        drawCeremony(t, now);
+      }
       drawParticles(dt);
       drawLabel(now);
     }
@@ -1954,6 +2292,7 @@ textarea { min-height: 68px; resize: none; }
 
   // 點光球裡的光點，打開那盞燈
   stage.addEventListener('click', (e) => {
+    if (view.justDragged) { view.justDragged = false; return; }
     const rect = layer.top.getBoundingClientRect();
     const x = ((e.clientX - rect.left) * geo.w) / rect.width;
     const y = ((e.clientY - rect.top) * geo.h) / rect.height;
@@ -2530,6 +2869,7 @@ textarea { min-height: 68px; resize: none; }
   renderCounter();
   renderMy();
   requestAnimationFrame(frame);
+  init3D();
   load(true).then(route);
   window.addEventListener('hashchange', route);
   setInterval(() => { if (!document.hidden && !ceremony) load(false); }, 45000);

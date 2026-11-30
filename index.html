@@ -336,6 +336,7 @@
         #donate-close { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border: 0; background: none; font-size: 1.5rem; color: var(--ink-3); cursor: pointer; }
 
         #poem-card.revealed { animation: qt-reveal 0.7s ease; }
+        #poem-content .pl { display: inline-block; }
         @keyframes qt-reveal { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
         .footer-disclaimer { font-size: var(--fs-xs); line-height: 1.6; color: var(--ink-3); margin-top: 0.3rem; }
     </style>
@@ -522,6 +523,9 @@
 
         </footer>
     </div>
+
+    <!-- GSAP 動畫工具（放在網站內，不依賴外部 CDN）；載入失敗時頁面照常使用原本的動畫 -->
+    <script src="vendor/gsap.min.js"></script>
 
     <div id="donate-dialog" role="dialog" aria-modal="true" aria-labelledby="donate-title">
         <div class="donate-card">
@@ -895,6 +899,7 @@
                 a.getAnimations().forEach(x => x.cancel());
                 b.getAnimations().forEach(x => x.cancel());
                 a.classList.remove('flat'); b.classList.remove('flat');
+                if (window.gsap) { gsap.killTweensOf([a, b]); gsap.set([a, b], { clearProps: 'transform' }); }
                 a.style.transform = IDLE_A; b.style.transform = IDLE_B;
             });
         }
@@ -908,8 +913,52 @@
         }
         function startJiao() { resetJiao(); activateJiao(0); }
 
+        // 擲筊動畫（GSAP 版）：拋起、翻轉、落地彈一下；凸面著地的筊杯會左右搖晃幾下才停，像真的筊杯
+        function animateTossGsap(cell, flats) {
+            const [a, b] = cell.querySelectorAll('.jiao');
+            const k0 = reduceMotion ? 0.3 : 1;
+            const land = [
+                { x: randomBetween(-23, -14), y: randomBetween(-4, 12), r: randomBetween(-180, 180) },
+                { x: randomBetween(14, 23), y: randomBetween(-4, 12), r: randomBetween(-180, 180) }
+            ];
+            const tUp = 0.42 * k0, tDown = 0.36 * k0, tLand = tUp + tDown;
+            const tl = gsap.timeline();
+            [a, b].forEach((el, k) => {
+                const dir = k === 0 ? -1 : 1;
+                const L = land[k];
+                const end = L.r + dir * 360;
+                const up = -randomBetween(44, 56);
+                el.getAnimations().forEach(x => x.cancel());
+                gsap.killTweensOf(el);
+                gsap.set(el, { x: dir * 13, y: 0, rotation: dir * 90, scaleY: 1.1, scaleX: 1 });
+                tl.to(el, { x: dir * 8, y: up, rotation: dir * 200, scaleY: -1, duration: tUp, ease: 'power2.out' }, 0)
+                  .to(el, { x: L.x, y: L.y, rotation: end, scaleY: 1, duration: tDown, ease: 'power2.in' }, tUp)
+                  .to(el, { y: L.y - 7, duration: 0.11 * k0, ease: 'power1.out' }, tLand)
+                  .to(el, { y: L.y, duration: 0.11 * k0, ease: 'power1.in' }, tLand + 0.11 * k0);
+                // 凸面朝下（看到平面那一面）比較會搖晃
+                const amp = flats[k] ? 9 : 3;
+                if (!reduceMotion) {
+                    tl.to(el, { keyframes: [
+                        { rotation: end + dir * amp, duration: 0.12, ease: 'sine.out' },
+                        { rotation: end - dir * amp * 0.55, duration: 0.16, ease: 'sine.inOut' },
+                        { rotation: end + dir * amp * 0.25, duration: 0.14, ease: 'sine.inOut' },
+                        { rotation: end, duration: 0.12, ease: 'sine.in' }
+                    ] }, tLand + 0.2 * k0);
+                }
+            });
+            let flip = 0;
+            const flicker = setInterval(() => { flip++; a.classList.toggle('flat', flip % 2 === 0); b.classList.toggle('flat', flip % 2 === 1); }, 95);
+            tl.call(() => {
+                clearInterval(flicker);
+                a.classList.toggle('flat', flats[0]);
+                b.classList.toggle('flat', flats[1]);
+            }, null, tLand - 0.03);
+            return tl.then ? tl.then() : new Promise(res => tl.eventCallback('onComplete', res));
+        }
+
         // 擲筊動畫：兩個筊杯往上拋、翻轉，落地後彈一下，停在結果的那一面
         function animateToss(cell, flats) {
+            if (window.gsap) return animateTossGsap(cell, flats);
             const [a, b] = cell.querySelectorAll('.jiao');
             const dur = reduceMotion ? 300 : 1050;
             // 落地的位置和方向都隨機（兩個不會疊在一起）
@@ -1000,12 +1049,26 @@
             drawUI.classList.remove('fade-out');
             poemCard.classList.remove('revealed');
             void poemCard.offsetWidth;
-            poemCard.classList.add('revealed');
+            if (window.gsap && !reduceMotion) revealPoemGsap();
+            else poemCard.classList.add('revealed');
             poemCard.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
             drawButton.disabled = false;
             drawButton.textContent = '誠心抽一籤';
             revealing = false;
             showAILinks();
+        }
+
+        // 籤詩一句一句浮現，像慢慢寫出來
+        function revealPoemGsap() {
+            const html = poemContentEl.innerHTML;
+            if (!poemContentEl.querySelector('.pl')) {
+                poemContentEl.innerHTML = html.split(/<br\s*\/?>/i).map(l => l.trim() ? `<span class="pl">${l}</span>` : '').join('<br>');
+            }
+            const lines = poemContentEl.querySelectorAll('.pl');
+            gsap.timeline()
+                .from(poemCard, { opacity: 0, y: 14, scale: 0.98, duration: 0.6, ease: 'power2.out', clearProps: 'opacity,transform' })
+                .from(poemTitleEl, { opacity: 0, y: 8, duration: 0.5, ease: 'power2.out', clearProps: 'opacity,transform' }, 0.15)
+                .from(lines, { opacity: 0, y: 10, filter: 'blur(4px)', duration: 0.7, ease: 'power2.out', stagger: 0.32, clearProps: 'opacity,transform,filter' }, 0.45);
         }
 
         function resetDrawUI() {
@@ -1132,7 +1195,11 @@
             claudeLink.href = `https://claude.ai/new?q=${fullPrompt}`;
             // DeepSeek、通義千問：網址無法帶入提問，按鈕直接開網站；點按時已複製完整提問，訪客貼上即可
             aiCopiedEl.textContent = '';
+            const wasShown = aiSection.classList.contains('show');
             aiSection.classList.add('show');
+            if (!wasShown && window.gsap && !reduceMotion) {
+                gsap.from(aiSection.querySelectorAll('.ai-link'), { opacity: 0, y: 12, scale: 0.94, duration: 0.45, ease: 'back.out(1.6)', stagger: 0.07, delay: 0.25, clearProps: 'opacity,transform' });
+            }
         }
 
         // 去點光明球燈之前記住剛抽到的籤，回來時還看得到（同一個分頁內有效）
@@ -1353,6 +1420,35 @@
             align();
             if (document.fonts) document.fonts.ready.then(align);
             window.addEventListener('resize', align);
+        })();
+    </script>
+    <script>
+        // 往下捲動時，光明球燈、靜心、頁尾的內容依序淡入（GSAP）；一開始就在畫面裡的不動，避免閃爍
+        (function () {
+            if (!window.gsap || !('IntersectionObserver' in window)) return;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const groups = [
+                ['#lamp-option', '.sec-title, .sec-hint, .lamp-slide'],
+                ['#breathe-option', '.sec-title, .sec-hint, .breathe-card, .flow-link'],
+                ['footer', ':scope > p, .footer-links, #donate-option']
+            ];
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach((en) => {
+                    if (!en.isIntersecting) return;
+                    io.unobserve(en.target);
+                    gsap.to(en.target._items, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out', stagger: 0.12, clearProps: 'opacity,transform' });
+                });
+            }, { rootMargin: '0px 0px -12% 0px' });
+            groups.forEach(([sel, kids]) => {
+                const box = document.querySelector(sel);
+                if (!box) return;
+                if (box.getBoundingClientRect().top < window.innerHeight * 0.95) return;
+                const items = box.querySelectorAll(kids);
+                if (!items.length) return;
+                box._items = items;
+                gsap.set(items, { opacity: 0, y: 22 });
+                io.observe(box);
+            });
         })();
     </script>
 </body>
