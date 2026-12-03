@@ -60,6 +60,13 @@
             body { padding-top: 28px; background: radial-gradient(1100px 620px at 50% -8%, #fcf8ef 0%, rgba(252, 248, 239, 0) 72%), radial-gradient(760px 1100px at 50% 32%, rgba(234, 211, 158, 0.24), rgba(234, 211, 158, 0) 70%), var(--paper); }
             .container { max-width: 500px; }
         }
+        /* --- 山水瀑布背景（Canva 生成）：固定在畫面後面，上面蓋一層淡米色讓字清楚 --- */
+        body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+            background: linear-gradient(180deg, rgba(250, 246, 236, 0.30) 0%, rgba(250, 246, 236, 0.52) 45%, rgba(250, 246, 236, 0.30) 100%),
+                url(bg-shanshui-sm.webp) center top / cover no-repeat, var(--paper); }
+        @media (min-width: 600px), (min-resolution: 2.5dppx) { body::before { background: linear-gradient(180deg, rgba(250, 246, 236, 0.30) 0%, rgba(250, 246, 236, 0.52) 45%, rgba(250, 246, 236, 0.30) 100%), url(bg-shanshui.webp) center top / cover no-repeat, var(--paper); } }
+        body { background: transparent; }
+        @media (min-width: 760px) { body { background: transparent; } }
         /* --- 觀音聖像・佛光呼吸：佛像本身不動，只有身後的佛光約 8 秒一次緩緩明暗 --- */
         .gy-stage { position: relative; width: 100%; max-width: 228px; aspect-ratio: 398 / 532; margin: 0 auto 0.85rem; isolation: isolate; }
         @media (min-width: 760px) { .gy-stage { max-width: 260px; } }
