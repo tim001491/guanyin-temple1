@@ -60,11 +60,37 @@
             body { padding-top: 28px; background: radial-gradient(1100px 620px at 50% -8%, #fcf8ef 0%, rgba(252, 248, 239, 0) 72%), radial-gradient(760px 1100px at 50% 32%, rgba(234, 211, 158, 0.24), rgba(234, 211, 158, 0) 70%), var(--paper); }
             .container { max-width: 500px; }
         }
-        /* --- 山水瀑布背景（Canva 生成）：固定在畫面後面，上面蓋一層淡米色讓字清楚 --- */
-        body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-            background: linear-gradient(180deg, rgba(250, 246, 236, 0.30) 0%, rgba(250, 246, 236, 0.52) 45%, rgba(250, 246, 236, 0.30) 100%),
-                url(bg-shanshui-sm.webp) center top / cover no-repeat, var(--paper); }
-        @media (min-width: 600px), (min-resolution: 2.5dppx) { body::before { background: linear-gradient(180deg, rgba(250, 246, 236, 0.30) 0%, rgba(250, 246, 236, 0.52) 45%, rgba(250, 246, 236, 0.30) 100%), url(bg-shanshui.webp) center top / cover no-repeat, var(--paper); } }
+        /* --- 山水瀑布背景（Canva 生成）：固定在畫面後面；瀑布的水會往下流，上面蓋一層淡米色讓字清楚 --- */
+        .bg-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--paper); }
+        .bg-art { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max(100vw, calc(100vh * 1536 / 2720)); aspect-ratio: 1536 / 2720;
+            background: url(bg-shanshui-sm.webp) 0 0 / 100% 100% no-repeat; }
+        @media (min-width: 600px), (min-resolution: 2.5dppx) { .bg-art { background-image: url(bg-shanshui.webp); } }
+        .bg-scene::after { content: ""; position: absolute; inset: 0;
+            background: linear-gradient(180deg, rgba(250, 246, 236, 0.30) 0%, rgba(250, 246, 236, 0.52) 45%, rgba(250, 246, 236, 0.30) 100%); }
+        /* 每一道瀑布：一層會往下捲動的白色水絲，左右邊緣與上下兩端淡出 */
+        .fall { position: absolute; overflow: hidden; opacity: 0.85;
+            -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%);
+            -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%); mask-composite: intersect; }
+        .fall::before, .fall::after { content: ""; position: absolute; left: 0; right: 0; top: -96px; bottom: 0; will-change: transform; }
+        .fall::before { background:
+            repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 18px, rgba(255, 255, 255, 0.85) 30px, rgba(255, 255, 255, 0) 48px),
+            repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 2px, rgba(255, 255, 255, 0.35) 3px, rgba(255, 255, 255, 0) 5px);
+            -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 3px, rgba(0, 0, 0, 0.35) 4px, #000 6px, rgba(0, 0, 0, 0.6) 8px);
+            animation: fall-flow 0.75s linear infinite; }
+        .fall::after { top: -64px; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 10px, rgba(255, 255, 255, 0.55) 18px, rgba(255, 255, 255, 0) 32px);
+            -webkit-mask-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, #000 4px, rgba(0, 0, 0, 0.2) 7px); animation: fall-flow2 0.55s linear infinite; }
+        @keyframes fall-flow { to { transform: translateY(96px); } }
+        @keyframes fall-flow2 { to { transform: translateY(64px); } }
+        /* 三道瀑布的位置（依背景圖比例） */
+        .fall.f1 { left: 10.6%; width: 3.8%; top: 22.2%; height: 12.2%; }
+        .fall.f2 { left: 8.4%; width: 4.1%; top: 34.4%; height: 12.8%; }
+        .fall.f3 { left: 14.9%; width: 4.8%; top: 35.1%; height: 15.6%; }
+        /* 落水處的水霧，輕輕起伏 */
+        .spray { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0)); animation: spray 2.6s ease-in-out infinite; }
+        .spray.s1 { left: 7.5%; width: 11%; top: 33%; height: 3.6%; }
+        .spray.s2 { left: 6%; width: 16%; top: 48.5%; height: 4.5%; animation-delay: -1.3s; }
+        @keyframes spray { 0%, 100% { opacity: 0.45; transform: scale(0.92); } 50% { opacity: 0.9; transform: scale(1.08); } }
+        @media (prefers-reduced-motion: reduce) { .fall::before, .fall::after, .spray { animation: none; } }
         body { background: transparent; }
         @media (min-width: 760px) { body { background: transparent; } }
         /* --- 觀音聖像・佛光呼吸：佛像本身不動，只有身後的佛光約 8 秒一次緩緩明暗 --- */
@@ -349,6 +375,7 @@
     </style>
 </head>
 <body class="intro-playing">
+<div class="bg-scene" aria-hidden="true"><div class="bg-art"><i class="fall f1"></i><i class="fall f2"></i><i class="fall f3"></i><i class="spray s1"></i><i class="spray s2"></i></div></div>
 
     <!-- 開場動畫：播放完或按「略過」後淡出，進入首頁 -->
     <div id="intro-overlay">
