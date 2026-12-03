@@ -91,6 +91,27 @@
         .spray.s2 { left: 6%; width: 16%; top: 48.5%; height: 4.5%; animation-delay: -3.5s; }
         @keyframes spray { 0%, 100% { opacity: 0.45; transform: scale(0.92); } 50% { opacity: 0.8; transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .fall::before, .fall::after, .spray { animation: none; } }
+        /* 雲霧：幾層柔白的雲非常緩慢地左右飄、輕輕明暗，像山間的呼吸 */
+        .cloud { position: absolute; left: -25%; width: 150%; will-change: transform, opacity; }
+        .cloud.c1 { top: 24%; height: 26%; opacity: 0.75;
+            background: radial-gradient(28% 34% at 62% 40%, rgba(255, 253, 247, 0.75), rgba(255, 253, 247, 0) 70%),
+                        radial-gradient(22% 30% at 82% 62%, rgba(255, 252, 244, 0.6), rgba(255, 252, 244, 0) 70%),
+                        radial-gradient(24% 28% at 42% 70%, rgba(255, 253, 247, 0.5), rgba(255, 253, 247, 0) 70%);
+            animation: cloud-a 80s ease-in-out infinite alternate, cloud-glow 14s ease-in-out infinite; }
+        .cloud.c2 { top: 46%; height: 24%; opacity: 0.7;
+            background: radial-gradient(30% 32% at 30% 45%, rgba(255, 253, 247, 0.7), rgba(255, 253, 247, 0) 70%),
+                        radial-gradient(26% 34% at 70% 35%, rgba(255, 251, 242, 0.55), rgba(255, 251, 242, 0) 70%),
+                        radial-gradient(20% 26% at 92% 70%, rgba(255, 253, 247, 0.5), rgba(255, 253, 247, 0) 70%);
+            animation: cloud-b 100s ease-in-out infinite alternate, cloud-glow 18s ease-in-out -6s infinite; }
+        .cloud.c3 { top: 70%; height: 20%; opacity: 0.65;
+            background: radial-gradient(34% 40% at 55% 50%, rgba(255, 253, 247, 0.65), rgba(255, 253, 247, 0) 72%),
+                        radial-gradient(22% 30% at 18% 60%, rgba(255, 252, 244, 0.5), rgba(255, 252, 244, 0) 70%);
+            animation: cloud-a 120s ease-in-out -40s infinite alternate, cloud-glow 16s ease-in-out -10s infinite; }
+        @keyframes cloud-a { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+        @keyframes cloud-b { from { transform: translateX(6%); } to { transform: translateX(-6%); } }
+        @keyframes cloud-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.85; } }
+        @media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
+
         body { background: transparent; }
         @media (min-width: 760px) { body { background: transparent; } }
         /* --- 觀音聖像・佛光呼吸：佛像本身不動，只有身後的佛光約 8 秒一次緩緩明暗 --- */
@@ -375,7 +396,7 @@
     </style>
 </head>
 <body class="intro-playing">
-<div class="bg-scene" aria-hidden="true"><div class="bg-art"><i class="fall f1"></i><i class="fall f2"></i><i class="fall f3"></i><i class="spray s1"></i><i class="spray s2"></i></div></div>
+<div class="bg-scene" aria-hidden="true"><div class="bg-art"><i class="fall f1"></i><i class="fall f2"></i><i class="fall f3"></i><i class="spray s1"></i><i class="spray s2"></i><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i></div></div>
 
     <!-- 開場動畫：播放完或按「略過」後淡出，進入首頁 -->
     <div id="intro-overlay">
