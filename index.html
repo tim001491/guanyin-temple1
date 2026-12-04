@@ -68,7 +68,7 @@
         .bg-scene::after { content: ""; position: absolute; inset: 0;
             background: linear-gradient(180deg, rgba(250, 246, 236, 0.30) 0%, rgba(250, 246, 236, 0.52) 45%, rgba(250, 246, 236, 0.30) 100%); }
         /* 每一道瀑布：一層會往下捲動的白色水絲，左右邊緣與上下兩端淡出 */
-        .fall { position: absolute; overflow: hidden; opacity: 0.7;
+        .fall { position: absolute; overflow: hidden; opacity: 0.95;
             -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%);
             -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%), linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%); mask-composite: intersect; }
         .fall::before, .fall::after { content: ""; position: absolute; left: 0; right: 0; top: -96px; bottom: 0; will-change: transform; }
@@ -76,9 +76,9 @@
             repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 18px, rgba(255, 255, 255, 0.85) 30px, rgba(255, 255, 255, 0) 48px),
             repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 2px, rgba(255, 255, 255, 0.35) 3px, rgba(255, 255, 255, 0) 5px);
             -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 3px, rgba(0, 0, 0, 0.35) 4px, #000 6px, rgba(0, 0, 0, 0.6) 8px);
-            animation: fall-flow 3.6s linear infinite; }
+            animation: fall-flow 2.4s linear infinite; }
         .fall::after { top: -64px; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 10px, rgba(255, 255, 255, 0.55) 18px, rgba(255, 255, 255, 0) 32px);
-            -webkit-mask-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, #000 4px, rgba(0, 0, 0, 0.2) 7px); animation: fall-flow2 2.8s linear infinite; }
+            -webkit-mask-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 2px, #000 4px, rgba(0, 0, 0, 0.2) 7px); animation: fall-flow2 1.9s linear infinite; }
         @keyframes fall-flow { to { transform: translateY(96px); } }
         @keyframes fall-flow2 { to { transform: translateY(64px); } }
         /* 三道瀑布的位置（依背景圖比例） */
@@ -86,7 +86,7 @@
         .fall.f2 { left: 8.4%; width: 4.1%; top: 34.4%; height: 12.8%; }
         .fall.f3 { left: 14.9%; width: 4.8%; top: 35.1%; height: 15.6%; }
         /* 落水處的水霧，輕輕起伏 */
-        .spray { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0)); animation: spray 7s ease-in-out infinite; }
+        .spray { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0)); animation: spray 6s ease-in-out infinite; }
         .spray.s1 { left: 7.5%; width: 11%; top: 33%; height: 3.6%; }
         .spray.s2 { left: 6%; width: 16%; top: 48.5%; height: 4.5%; animation-delay: -3.5s; }
         @keyframes spray { 0%, 100% { opacity: 0.45; transform: scale(0.92); } 50% { opacity: 0.8; transform: scale(1.04); } }
@@ -97,19 +97,19 @@
             background: radial-gradient(28% 34% at 62% 40%, rgba(255, 253, 247, 0.75), rgba(255, 253, 247, 0) 70%),
                         radial-gradient(22% 30% at 82% 62%, rgba(255, 252, 244, 0.6), rgba(255, 252, 244, 0) 70%),
                         radial-gradient(24% 28% at 42% 70%, rgba(255, 253, 247, 0.5), rgba(255, 253, 247, 0) 70%);
-            animation: cloud-a 80s ease-in-out infinite alternate, cloud-glow 14s ease-in-out infinite; }
+            animation: cloud-a 45s ease-in-out infinite alternate, cloud-glow 12s ease-in-out infinite; }
         .cloud.c2 { top: 46%; height: 24%; opacity: 0.7;
             background: radial-gradient(30% 32% at 30% 45%, rgba(255, 253, 247, 0.7), rgba(255, 253, 247, 0) 70%),
                         radial-gradient(26% 34% at 70% 35%, rgba(255, 251, 242, 0.55), rgba(255, 251, 242, 0) 70%),
                         radial-gradient(20% 26% at 92% 70%, rgba(255, 253, 247, 0.5), rgba(255, 253, 247, 0) 70%);
-            animation: cloud-b 100s ease-in-out infinite alternate, cloud-glow 18s ease-in-out -6s infinite; }
+            animation: cloud-b 55s ease-in-out infinite alternate, cloud-glow 15s ease-in-out -6s infinite; }
         .cloud.c3 { top: 70%; height: 20%; opacity: 0.65;
             background: radial-gradient(34% 40% at 55% 50%, rgba(255, 253, 247, 0.65), rgba(255, 253, 247, 0) 72%),
                         radial-gradient(22% 30% at 18% 60%, rgba(255, 252, 244, 0.5), rgba(255, 252, 244, 0) 70%);
-            animation: cloud-a 120s ease-in-out -40s infinite alternate, cloud-glow 16s ease-in-out -10s infinite; }
-        @keyframes cloud-a { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
-        @keyframes cloud-b { from { transform: translateX(6%); } to { transform: translateX(-6%); } }
-        @keyframes cloud-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.85; } }
+            animation: cloud-a 65s ease-in-out -20s infinite alternate, cloud-glow 14s ease-in-out -10s infinite; }
+        @keyframes cloud-a { from { transform: translateX(-14%); } to { transform: translateX(14%); } }
+        @keyframes cloud-b { from { transform: translateX(12%); } to { transform: translateX(-12%); } }
+        @keyframes cloud-glow { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.95; } }
         @media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
 
         body { background: transparent; }
