@@ -1,6 +1,6 @@
 // Service Worker for PWA
 
-const CACHE_NAME = 'guanyin-fortune-cache-v9';
+const CACHE_NAME = 'guanyin-fortune-cache-v10';
 // List of files to cache.
 const urlsToCache = [
   '/',
