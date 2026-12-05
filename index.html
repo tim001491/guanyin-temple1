@@ -329,6 +329,7 @@
         .lb-item-head b { color: var(--cinnabar); font-size: var(--fs-md); letter-spacing: 0.05em; }
         .lb-item-head span { font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
         .lb-poem { font-size: var(--fs-sm); line-height: 1.8; color: var(--ink-2); margin: 0.3rem 0; }
+        .lb-edit textarea { width: 100%; margin-top: 0.4rem; padding: 0.5rem 0.6rem; font-family: inherit; font-size: var(--fs-sm); line-height: 1.7; color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; }
         .lb-item details { font-size: var(--fs-sm); color: var(--ink-2); }
         .lb-item summary { cursor: pointer; color: var(--gold-2); font-size: var(--fs-xs); padding: 0.2rem 0; }
         .lb-note { white-space: pre-wrap; line-height: 1.8; margin-top: 0.3rem; padding: 0.6rem; background: var(--paper-2); border-radius: 8px; }
@@ -1370,6 +1371,12 @@
         function restoreLotAfterLamp() {
             let id = 0;
             try { id = Number(sessionStorage.getItem('returnLot')) || 0; sessionStorage.removeItem('returnLot'); } catch (e) {}
+            // 去 AI 網站看解籤後回來，手機若把這頁重新載入，把剛才求到的籤找回來，才能貼上解籤存檔
+            if (!id && window.LotBook) {
+                const t = LotBook.lastLotTitle();
+                const p = t && poems.find(x => x.title === t);
+                if (p && p.id) id = p.id;
+            }
             if (id && poems.some(p => p.id === id)) {
                 displayPoem(id);
                 showAILinks();

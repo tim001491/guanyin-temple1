@@ -37,7 +37,12 @@
     }
     // ChatGPT 等複製出來常帶 Markdown 符號（**、##），畫圖和顯示時拿掉
     function cleanNote(t) {
-        return String(t || '').replace(/\r/g, '').replace(/\*\*|__/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/^\s*[-*]\s+/gm, '・').replace(/\n{3,}/g, '\n\n').trim();
+        return String(t || '').replace(/\r/g, '')
+            .replace(/^[ \t]*\|?[ \t:|-]*-{2,}[ \t:|-]*\|?[ \t]*$/gm, '')                       // 表格的 | --- | 分隔線
+            .replace(/^[ \t]*\|(.*)\|[ \t]*$/gm, (m, row) => row.split('|').map(c => c.trim()).join('｜'))   // 表格列
+            .replace(/\\([.\-*#|()[\]_+!])/g, '$1')                                      // 1\. 這類跳脫符號
+            .replace(/\*\*|__/g, '').replace(/^\s{0,3}#{1,6}\s*/gm, '').replace(/^\s*[-*]\s+/gm, '・')
+            .replace(/[ \t]+$/gm, '').replace(/\n\s*\n+/g, '\n').trim();
     }
 
     function refreshCount() {
@@ -62,8 +67,7 @@
 
     // 每次求到新籤時呼叫；從光明球燈頁回來的同一支籤沿用原本的編號
     function onLotShown(fresh) {
-        let saved = null;
-        try { saved = JSON.parse(sessionStorage.getItem('lotDraw') || 'null'); } catch (e) {}
+        const saved = readDraw();
         if (!fresh && saved && saved.title === currentPoem.title) {
             drawId = saved.id; drawTime = saved.time;
             noteEl.value = saved.note || '';
@@ -74,16 +78,30 @@
         msgEl.textContent = '';
         rememberDraw();
     }
-    function rememberDraw() {
-        try { sessionStorage.setItem('lotDraw', JSON.stringify({ id: drawId, title: currentPoem.title, time: drawTime, note: noteEl.value })); } catch (e) {}
+    const KEEP_MS = 6 * 3600 * 1000;
+    function readDraw() {
+        try {
+            const d = JSON.parse(localStorage.getItem('lotDraw') || 'null');
+            return d && Date.now() - (d.at || 0) < KEEP_MS ? d : null;
+        } catch (e) { return null; }
     }
+    function rememberDraw() {
+        try { localStorage.setItem('lotDraw', JSON.stringify({ id: drawId, title: currentPoem.title, time: drawTime, note: noteEl.value, at: Date.now() })); } catch (e) {}
+    }
+    // 去 AI 網站看解籤時，手機常把這一頁關掉重開；重開時把剛才那支籤找回來（給 index.html 用）
+    function lastLotTitle() { const d = readDraw(); return d ? d.title : ''; }
 
-    function saveLot() {
+    function saveLot(auto) {
         if (!hasLot()) { say('請先誠心求一支籤'); return; }
         const entry = currentEntry();
         const list = load();
         const i = list.findIndex(e => e.id === entry.id);
+        if (i >= 0 && !entry.note) entry.note = list[i].note || '';
         if (i >= 0) list[i] = entry; else list.unshift(entry);
+        if (auto) {
+            if (store(list)) { refreshCount(); if (i < 0) say('已先把籤詩存進「我的籤本」，看完 AI 解籤，複製回來貼上即可'); }
+            return;
+        }
         if (!store(list)) { say('手機空間不足或瀏覽器不允許儲存，請改用「存成圖片」'); return; }
         refreshCount();
         say(i >= 0 ? '已更新我的籤本' : (entry.note ? '已存到我的籤本（含 AI 解籤）' : '已存到我的籤本（尚未貼上 AI 解籤）'));
@@ -128,14 +146,17 @@
         const c = document.createElement('canvas');
         const ctx = c.getContext('2d');
         const innerW = W - PAD * 2;
-        ctx.font = `400 36px ${FONT}`;
+        ctx.font = `400 36px ${FONT}`;   // 先量字寬來斷行（縮放前量即可）
         const noteLines = e.note ? wrap(ctx, e.note, innerW - 20) : [];
         const NOTE_LH = 58;
         // 依內容算出剛好的高度（最後一行之後留約 120px 放頁尾）
         let endY = 150 + 110 + 50 + 90 + poemLines.length * 84 + 20 + (e.time ? 48 : 0) + (e.pillars ? 48 : 0);
         if (e.note) endY += 40 + 70 + 70 + noteLines.length * NOTE_LH;
-        const height = Math.min(30000, endY + 120);
-        c.width = W; c.height = height;
+        const height = endY + 120;
+        // 很長的解籤：整張等比例縮小，避免超過手機瀏覽器能畫的圖片大小
+        const k = Math.min(1, 15000 / height);
+        c.width = Math.round(W * k); c.height = Math.round(height * k);
+        ctx.scale(k, k);
 
         // 底色與金框
         const g = ctx.createLinearGradient(0, 0, 0, height);
@@ -206,7 +227,15 @@
                 <div class="lb-item-head"><b>${esc(e.title)}</b><span>${esc(e.time || '')}</span></div>
                 <p class="lb-poem">${esc(e.poem).replace(/\n/g, '<br>')}</p>
                 ${e.note ? `<details><summary>看 AI 解籤</summary><div class="lb-note">${esc(e.note)}</div></details>` : '<p class="lb-sub" style="margin:0">（沒有貼上 AI 解籤）</p>'}
+                <div class="lb-edit" hidden>
+                    <textarea rows="5" placeholder="把 AI 的解籤貼在這裡"></textarea>
+                    <div class="lb-acts">
+                        <button type="button" class="save-btn" data-act="paste">貼上</button>
+                        <button type="button" class="save-btn primary" data-act="keep">儲存解籤</button>
+                    </div>
+                </div>
                 <div class="lb-acts">
+                    <button type="button" class="save-btn" data-act="edit">${e.note ? '修改解籤' : '貼上 AI 解籤'}</button>
                     <button type="button" class="save-btn" data-act="img">存成圖片</button>
                     <button type="button" class="save-btn" data-act="del">刪除</button>
                 </div>
@@ -216,10 +245,26 @@
         const btn = ev.target.closest('button[data-act]');
         if (!btn) return;
         const id = Number(btn.closest('.lb-item').dataset.id);
+        if (!btn.dataset.act) return;
         const list = load();
         const entry = list.find(e => e.id === id);
         if (!entry) return;
-        if (btn.dataset.act === 'img') showImage(entry);
+        const item = btn.closest('.lb-item');
+        const box = item.querySelector('.lb-edit');
+        const ta = box.querySelector('textarea');
+        if (btn.dataset.act === 'edit') {
+            box.hidden = !box.hidden;
+            if (!box.hidden) { ta.value = entry.note || ''; ta.focus(); }
+        } else if (btn.dataset.act === 'paste') {
+            navigator.clipboard && navigator.clipboard.readText
+                ? navigator.clipboard.readText().then(t => { if (t && t.trim()) ta.value = t.trim(); else ta.focus(); }).catch(() => ta.focus())
+                : ta.focus();
+        } else if (btn.dataset.act === 'keep') {
+            entry.note = cleanNote(ta.value);
+            store(list);
+            if (entry.id === drawId) { noteEl.value = entry.note; rememberDraw(); }
+            renderBook();
+        } else if (btn.dataset.act === 'img') showImage(entry);
         else if (btn.dataset.act === 'del' && confirm(`確定要刪除「${entry.title}」這筆嗎？`)) {
             store(list.filter(e => e.id !== id));
             renderBook(); refreshCount();
@@ -241,7 +286,8 @@
         showImage(currentEntry());
     });
     noteEl.addEventListener('input', rememberDraw);
+    document.querySelectorAll('#ai-buttons .ai-link').forEach(a => a.addEventListener('click', () => saveLot(true)));
 
     refreshCount();
-    window.LotBook = { onLotShown };
+    window.LotBook = { onLotShown, lastLotTitle };
 })();
