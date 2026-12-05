@@ -304,6 +304,37 @@
         .ai-link:hover small, .ai-link:active small { color: rgba(255, 255, 255, 0.85); }
         @media (max-width: 340px) { #ai-buttons { grid-template-columns: repeat(2, 1fr); } }
         #ai-note { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.7; margin-top: 0.8rem; }
+        #save-box { margin-top: 1.4rem; padding: 1rem 0.9rem 0.8rem; background: var(--card); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--shadow-sm); text-align: left; }
+        .save-title { font-size: var(--fs-md); font-weight: 600; color: var(--brown); text-align: center; letter-spacing: 0.08em; }
+        .save-hint { font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-3); margin: 0.3rem 0 0.6rem; }
+        #save-note { width: 100%; min-height: 6.5em; padding: 0.6rem 0.7rem; font-family: inherit; font-size: var(--fs-sm); line-height: 1.7; color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+        #save-note:focus { outline: none; border-color: var(--gold); }
+        .save-actions { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 0.45rem; margin-top: 0.6rem; }
+        .save-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px 8px; font-family: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--brown); background: var(--card); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+        .save-btn.primary { color: #fff8ea; background: var(--cinnabar); border-color: var(--cinnabar); }
+        .save-btn:active { filter: brightness(0.95); }
+        #save-msg { font-size: var(--fs-xs); color: var(--cinnabar); text-align: center; min-height: 1.4em; margin-top: 0.4rem; }
+        #open-book { display: block; margin: 0.7rem auto 0; padding: 4px 12px; font-family: inherit; font-size: var(--fs-sm); color: var(--gold-2); background: none; border: 0; border-bottom: 1px dashed var(--gold); cursor: pointer; letter-spacing: 0.1em; }
+        #open-book[hidden] { display: none; }
+        .lb-dialog { position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(61, 44, 29, 0.45); }
+        .lb-dialog.show { display: flex; }
+        .lb-card { position: relative; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; padding: 1.6rem 1.1rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); text-align: center; }
+        .lb-card h2 { font-size: 1.3rem; font-weight: 600; color: var(--brown); letter-spacing: 0.15em; }
+        .lb-sub { font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-3); margin: 0.4rem 0 0.8rem; }
+        .lb-close { position: absolute; top: 6px; right: 8px; width: 38px; height: 38px; border: 0; background: none; font-size: 1.6rem; color: var(--ink-3); cursor: pointer; }
+        #img-preview { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 0.8rem; }
+        #img-download { width: 100%; }
+        .lb-item { text-align: left; padding: 0.8rem 0.2rem; border-top: 1px solid var(--line); }
+        .lb-item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+        .lb-item-head b { color: var(--cinnabar); font-size: var(--fs-md); letter-spacing: 0.05em; }
+        .lb-item-head span { font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
+        .lb-poem { font-size: var(--fs-sm); line-height: 1.8; color: var(--ink-2); margin: 0.3rem 0; }
+        .lb-item details { font-size: var(--fs-sm); color: var(--ink-2); }
+        .lb-item summary { cursor: pointer; color: var(--gold-2); font-size: var(--fs-xs); padding: 0.2rem 0; }
+        .lb-note { white-space: pre-wrap; line-height: 1.8; margin-top: 0.3rem; padding: 0.6rem; background: var(--paper-2); border-radius: 8px; }
+        .lb-acts { display: flex; gap: 0.4rem; justify-content: flex-end; margin-top: 0.5rem; }
+        .lb-acts .save-btn { min-height: 34px; font-size: var(--fs-xs); padding: 4px 12px; }
+        .lb-empty { color: var(--ink-3); font-size: var(--fs-sm); padding: 1.2rem 0; }
         #ai-copied { color: var(--ink-3); font-size: var(--fs-xs); margin-top: 0.3rem; min-height: 1.2em; }
         /* --- 開場動畫 --- */
         #intro-overlay { position: fixed; inset: 0; z-index: 1000; background: #f4f1ea; overflow: hidden; transition: opacity 1s ease, visibility 1s ease; }
@@ -508,6 +539,7 @@
                 <p id="poem-content"></p>
             </div>
             <button id="draw-button">誠心抽一籤</button>
+            <button type="button" id="open-book" hidden>我的籤本<span id="book-count"></span></button>
 
             <div id="ai-section">
                 <h2 class="sec-title"><span>AI 白話解籤</span></h2>
@@ -522,6 +554,19 @@
                 </div>
                 <p id="ai-note"><span class="nb">Claude、DeepSeek 需先登入（免費）。</span><span class="nb">標示「貼上」的，打開後在輸入框長按「貼上」即可。</span></p>
                 <p id="ai-copied"></p>
+
+                <!-- 我的籤本：把籤詩、求籤時間和 AI 的解籤存在這支手機裡 -->
+                <div id="save-box">
+                    <p class="save-title">把 AI 解籤存下來</p>
+                    <p class="save-hint">在 AI 網站把解籤「複製」後，回到這裡按「貼上」，再按「存到我的籤本」。</p>
+                    <textarea id="save-note" rows="4" placeholder="AI 的解籤貼在這裡（不貼也可以，只存籤詩）"></textarea>
+                    <div class="save-actions">
+                        <button type="button" id="save-paste" class="save-btn">貼上</button>
+                        <button type="button" id="save-lot" class="save-btn primary">存到我的籤本</button>
+                        <button type="button" id="save-image" class="save-btn">存成圖片</button>
+                    </div>
+                    <p id="save-msg" aria-live="polite"></p>
+                </div>
             </div>
 
             <!-- 光明球燈：一進首頁就看得到，把金色光球由左往右滑過去就能點燈 -->
@@ -581,6 +626,23 @@
 
     <!-- GSAP 動畫工具（放在網站內，不依賴外部 CDN）；載入失敗時頁面照常使用原本的動畫 -->
     <script src="vendor/gsap.min.js"></script>
+
+    <div id="book-dialog" class="lb-dialog" role="dialog" aria-modal="true" aria-labelledby="book-title">
+        <div class="lb-card">
+            <button type="button" class="lb-close" aria-label="關閉">×</button>
+            <h2 id="book-title">我的籤本</h2>
+            <p class="lb-sub">存在這支手機的瀏覽器裡，換手機或清除瀏覽資料就會不見，重要的請「存成圖片」。</p>
+            <div id="book-list"></div>
+        </div>
+    </div>
+    <div id="img-dialog" class="lb-dialog" role="dialog" aria-modal="true" aria-label="解籤圖片">
+        <div class="lb-card">
+            <button type="button" class="lb-close" aria-label="關閉">×</button>
+            <p class="lb-sub">長按圖片可「儲存圖片」或分享，也可按下方按鈕下載。</p>
+            <img id="img-preview" alt="籤詩與解籤圖片">
+            <a id="img-download" class="save-btn primary" download="觀音靈籤.png">下載圖片</a>
+        </div>
+    </div>
 
     <div id="donate-dialog" role="dialog" aria-modal="true" aria-labelledby="donate-title">
         <div class="donate-card">
@@ -1110,7 +1172,7 @@
             drawButton.disabled = false;
             drawButton.textContent = '誠心抽一籤';
             revealing = false;
-            showAILinks();
+            showAILinks(true);
         }
 
         // 籤詩一句一句浮現，像慢慢寫出來
@@ -1233,7 +1295,7 @@
             ].filter(Boolean).join('\n');
         }
 
-        function showAILinks() {
+        function showAILinks(freshDraw) {
             // Google：送簡短查詢（籤詩全文＋求籤時間干支），不放指令句，避免跳出「要繼續搜尋嗎？」確認視窗
             // 籤序代號用短語註明「只是編號、不論屬性」，免得 Google 查到「屬水」等附註後拿去做生剋
             const b = currentBaziInfo;
@@ -1255,6 +1317,7 @@
             if (!wasShown && window.gsap && !reduceMotion) {
                 gsap.from(aiSection.querySelectorAll('.ai-link'), { opacity: 0, y: 12, scale: 0.94, duration: 0.45, ease: 'back.out(1.6)', stagger: 0.07, delay: 0.25, clearProps: 'opacity,transform' });
             }
+            if (window.LotBook) LotBook.onLotShown(!!freshDraw);
         }
 
         // 去點光明球燈之前記住剛抽到的籤，回來時還看得到（同一個分頁內有效）
@@ -1407,6 +1470,8 @@
         });
     </script>
     
+    <script src="lotbook.js"></script>
+
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
