@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>觀音靈籤｜觀瀑觀音禪寺線上靈籤</title>
-    <meta name="description" content="觀瀑觀音禪寺線上靈籤：轉動六十支觀音靈籤，連擲三個聖筊求得籤詩，並可一鍵請 AI 白話解籤。免費使用，也可線上點一盞光明球燈。">
+    <meta name="description" content="觀瀑觀音禪寺線上靈籤：轉動六十支觀音靈籤，連擲三個聖筊求得籤詩，並可一鍵請 AI 白話解籤。免費使用，也可寫一個字測字問事，或線上點一盞光明球燈。">
     <meta property="og:type" content="website">
     <meta property="og:title" content="觀音靈籤｜觀瀑觀音禪寺線上靈籤">
     <meta property="og:description" content="轉動六十支觀音靈籤，連擲三個聖筊求得籤詩，並可一鍵請 AI 白話解籤。">
@@ -406,6 +406,13 @@
         .flow-link { display: flex; flex-direction: column; align-items: center; padding: 2px 0 0; }
         /* 與上方「氣順了，運就來了」同樣大小，後面也蓋「觀瀑」小紅印 */
         .flow-link .flow-motto { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px 0; }
+        /* --- 測字 入口：和靜心卡片同款，左邊是一格米字格，寫著「字」 --- */
+        #cezi-option { margin-top: 2.4rem; }
+        .cezi-thumb { flex: none; position: relative; display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; margin: 6px 0; border: 1.5px solid var(--gold); background-color: #fffaf0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg stroke='%23b0433a' stroke-opacity='.35' stroke-width='1' stroke-dasharray='5 4' fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath d='M50 0V100M0 50H100M0 0L100 100M100 0L0 100'/%3E%3C/g%3E%3C/svg%3E");
+            background-size: 100% 100%; font-size: 2.2rem; font-weight: 600; line-height: 1; color: var(--ink); }
+        .cezi-go { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #fffdf3 0 18%, #f3d58e 42%, #d9ab5a 66%, rgba(217, 171, 90, 0) 72%); box-shadow: 0 0 14px rgba(212, 175, 55, 0.45); }
+        .cezi-go::after { content: ''; position: absolute; left: 13px; top: 13px; width: 9px; height: 9px; border-top: 2.5px solid var(--brown); border-right: 2.5px solid var(--brown); transform: rotate(45deg); }
         /* --- 贊助網站維護 --- */
         #donate-option { margin-top: 1.2rem; }
         #donate-button { font-family: inherit; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.05em; color: var(--brown); background-color: transparent; border: 1px solid var(--gold); padding: 7px 18px; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; }
@@ -568,6 +575,17 @@
                     </div>
                     <p id="save-msg" aria-live="polite"></p>
                 </div>
+            </div>
+
+            <!-- 測字：寫一個字，看它拆成什麼，再請 AI 解析（cezi.html） -->
+            <div id="cezi-option">
+                <h2 class="sec-title"><span>測字</span></h2>
+                <p class="sec-hint">心中有事，也可以寫一個字來問：</p>
+                <a class="breathe-card cezi-card" id="cezi-link" href="cezi.html">
+                    <span class="cezi-thumb" aria-hidden="true">字</span>
+                    <span class="breathe-text"><strong>測字・一字問心事</strong><small>寫下一個字，看它拆成什麼，再請 AI 配合時辰解析</small></span>
+                    <span class="cezi-go" aria-hidden="true"></span>
+                </a>
             </div>
 
             <!-- 光明球燈：一進首頁就看得到，把金色光球由左往右滑過去就能點燈 -->
@@ -1211,6 +1229,12 @@
             });
         }
 
+        // 去測字頁前也記住剛抽到的籤，按「回首頁」回來時還看得到
+        function setupCeziLink() {
+            const link = document.getElementById('cezi-link');
+            if (link) link.addEventListener('click', () => { if (currentPoem.title && currentPoem.title !== '籤頭') rememberLotForLamp(); });
+        }
+
         // 籤號（例如「第三十一籤」）。
         function getLotNumber() {
             return currentPoem.title.split(' ')[0];
@@ -1468,6 +1492,7 @@
             document.querySelectorAll('#ai-buttons .ai-link').forEach(link => link.addEventListener('click', copyPromptOnClick));
             setupLampSlide();
             setupBreatheLinks();
+            setupCeziLink();
             restoreLotAfterLamp();
             displayVisitorBadges();
         });
@@ -1555,6 +1580,7 @@
             if (!window.gsap || !('IntersectionObserver' in window)) return;
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
             const groups = [
+                ['#cezi-option', '.sec-title, .sec-hint, .breathe-card'],
                 ['#lamp-option', '.sec-title, .sec-hint, .lamp-slide'],
                 ['#breathe-option', '.sec-title, .sec-hint, .breathe-card, .flow-link'],
                 ['footer', ':scope > p, .footer-links, #donate-option']
