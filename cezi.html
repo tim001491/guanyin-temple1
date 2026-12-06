@@ -75,11 +75,30 @@
     .topic[aria-checked="true"] { color: var(--cinnabar); font-weight: 600; background: #fff3e6; border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px rgba(176, 67, 58, 0.35); }
 
     /* 米字格：金色外框、朱紅虛線，字寫在中間 */
-    .grid-box { position: relative; width: 168px; height: 168px; margin: 0 auto; border: 2px solid var(--gold); background-color: #fffaf0;
+    /* 輸入方式：手寫／打字 */
+    .mode-switch { display: inline-flex; margin: -0.15rem auto 0.8rem; padding: 3px; background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 999px; }
+    .mode-switch button { font-family: inherit; font-size: var(--fs-sm); letter-spacing: 0.1em; color: var(--ink-3); background: transparent; border: 0; border-radius: 999px; padding: 5px 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .mode-switch button[aria-pressed="true"] { color: #fff8ea; background: var(--cinnabar); font-weight: 600; }
+    .grid-box[hidden], .pad-tools[hidden], .cands[hidden] { display: none; }
+    .grid-box { position: relative; width: min(240px, 72vw); aspect-ratio: 1 / 1; margin: 0 auto; border: 2px solid var(--gold); background-color: #fffaf0;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg stroke='%23b0433a' stroke-opacity='.32' stroke-width='.6' stroke-dasharray='3 2.4' fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath d='M50 0V100M0 50H100M0 0L100 100M100 0L0 100'/%3E%3C/g%3E%3C/svg%3E");
         background-size: 100% 100%; box-shadow: 0 6px 18px -10px rgba(104, 74, 38, 0.45); }
     .grid-box:focus-within { border-color: var(--cinnabar); box-shadow: 0 0 0 4px rgba(214, 178, 100, 0.25), 0 6px 18px -10px rgba(104, 74, 38, 0.45); }
-    #cz-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; text-align: center; font-family: inherit; font-size: 112px; font-weight: 600; line-height: 1; color: var(--ink); caret-color: var(--cinnabar); outline: none; }
+    #cz-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; text-align: center; font-family: inherit; font-size: min(156px, 47vw); font-weight: 600; line-height: 1; color: var(--ink); caret-color: var(--cinnabar); outline: none; }
+    /* 手寫板：在米字格裡用手指寫，寫的時候畫面不會跟著捲動 */
+    #pad-box { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #cz-pad { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+    .pad-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--fs-sm); letter-spacing: 0.12em; color: rgba(124, 103, 86, 0.6); pointer-events: none; }
+    #pad-box.has-ink .pad-hint { display: none; }
+    .pad-tools { display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.65rem; }
+    .pad-tools button { min-height: 34px; padding: 4px 16px; font-family: inherit; font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--brown); background: var(--card); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; }
+    .pad-tools button:disabled { color: #c2b3a2; cursor: default; }
+    /* 辨識出來的候選字：點一下選定，第一個先幫您選好 */
+    .cands { margin-top: 0.8rem; }
+    .cand-label { font-size: var(--fs-sm); color: var(--ink-2); margin-bottom: 0.45rem; min-height: 1.5em; }
+    .cand-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; }
+    .cand { width: 46px; height: 46px; padding: 0; font-family: inherit; font-size: 1.65rem; font-weight: 600; line-height: 1; color: var(--ink); background: var(--card); border: 1px solid var(--line-2); border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .cand[aria-pressed="true"] { color: var(--cinnabar); border-color: var(--cinnabar); background: #fff3e6; box-shadow: inset 0 0 0 1px rgba(176, 67, 58, 0.35); }
     #cz-input::placeholder { color: rgba(176, 67, 58, 0.16); font-weight: 400; }
     .grid-hint { font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-3); margin: 0.6rem 0 1rem; }
     .q-label { display: block; text-align: left; font-size: var(--fs-sm); color: var(--ink-2); margin: 0 0 0.35rem 0.2rem; }
@@ -222,10 +241,28 @@
             <div class="topics" id="topics" role="radiogroup" aria-label="所問之事"></div>
 
             <p class="step"><i>二</i>寫下一個字</p>
-            <div class="grid-box">
+            <div class="mode-switch" role="group" aria-label="輸入方式">
+                <button type="button" id="mode-hand" aria-pressed="true">手寫</button>
+                <button type="button" id="mode-key" aria-pressed="false">打字</button>
+            </div>
+            <!-- 手寫：直接用手指在米字格裡寫 -->
+            <div class="grid-box" id="pad-box">
+                <canvas id="cz-pad" aria-label="手寫區：用手指在格子裡寫一個字"></canvas>
+                <span class="pad-hint" id="pad-hint">用手指在這裡寫一個字</span>
+            </div>
+            <div class="pad-tools" id="pad-tools">
+                <button type="button" id="pad-undo" disabled>上一筆</button>
+                <button type="button" id="pad-clear" disabled>重寫</button>
+            </div>
+            <div class="cands" id="cands" hidden>
+                <p class="cand-label" id="cand-label"></p>
+                <div class="cand-list" id="cand-list"></div>
+            </div>
+            <!-- 打字：注音、倉頡、手寫鍵盤 -->
+            <div class="grid-box" id="key-box" hidden>
                 <input id="cz-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="字" aria-label="寫一個中文字">
             </div>
-            <p class="grid-hint">不用多想，<span class="nb">第一個浮現在心裡的字就好；</span><span class="nb">手寫、注音、倉頡都可以。</span></p>
+            <p class="grid-hint" id="grid-hint"></p>
 
             <label class="q-label" for="cz-question">想問的事 <small>（可不填，寫得越具體越好）</small></label>
             <textarea id="cz-question" rows="2" maxlength="120" placeholder="例如：手上的投資能不能由虧轉盈？"></textarea>
@@ -588,12 +625,199 @@
     input.addEventListener('input', e => { if (!composing && !e.isComposing) tidy(); });
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !composing) { e.preventDefault(); go(); } });
 
+    // ---- 手寫板：用手指在米字格裡寫字，寫完交給手寫辨識，列出候選字讓訪客點選 ----
+    const canvas = $('cz-pad'), padBox = $('pad-box');
+    const hw = { strokes: [], cur: null, picked: '', cands: [], reqId: 0, timer: 0, waiting: false, size: 0 };
+    let inputMode = 'hand';
+    const HINT = {
+        hand: '不用多想，<span class="nb">第一個浮現在心裡的字就好；</span><span class="nb">寫完在下方點選您寫的字。</span>',
+        key: '不用多想，<span class="nb">第一個浮現在心裡的字就好；</span><span class="nb">注音、倉頡、手寫鍵盤都可以。</span>'
+    };
+    function sizePad() {
+        const r = canvas.getBoundingClientRect();
+        if (!r.width) return;
+        const dpr = Math.min(3, window.devicePixelRatio || 1);
+        if (canvas.width !== Math.round(r.width * dpr)) { canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); }
+        // 改變大小時（轉螢幕）把筆畫等比例縮放，字不會跑掉
+        if (hw.size && hw.size !== r.width) {
+            const k = r.width / hw.size;
+            hw.strokes.forEach(st => st.pts.forEach(p => { p.x *= k; p.y *= k; p.w *= k; }));
+        }
+        hw.size = r.width;
+        redraw();
+    }
+    function ctx2d() {
+        const c = canvas.getContext('2d');
+        const dpr = canvas.width / (hw.size || 1);
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = '#2f2016';
+        return c;
+    }
+    function drawSeg(c, a, b) {
+        c.lineWidth = (a.w + b.w) / 2;
+        c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    }
+    function drawStroke(c, st) {
+        const p = st.pts;
+        if (p.length === 1) { c.beginPath(); c.arc(p[0].x, p[0].y, p[0].w / 2, 0, Math.PI * 2); c.fill(); return; }
+        for (let i = 1; i < p.length; i++) drawSeg(c, p[i - 1], p[i]);
+    }
+    function redraw() {
+        const c = ctx2d();
+        c.clearRect(0, 0, hw.size, hw.size);
+        hw.strokes.forEach(st => drawStroke(c, st));
+        padBox.classList.toggle('has-ink', hw.strokes.length > 0);
+        $('pad-undo').disabled = $('pad-clear').disabled = hw.strokes.length === 0;
+    }
+    function pointOf(e, prev) {
+        const r = canvas.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top, t = e.timeStamp || performance.now();
+        // 筆畫粗細：寫得快就細一點、慢就粗一點，像毛筆
+        const base = hw.size / 26;
+        let w = base;
+        if (prev) {
+            const v = Math.hypot(x - prev.x, y - prev.y) / Math.max(1, t - prev.t);
+            w = Math.max(base * 0.55, Math.min(base * 1.15, base * (1.2 - v * 0.35)));
+            w = prev.w * 0.65 + w * 0.35;
+        }
+        return { x, y, t, w };
+    }
+    canvas.addEventListener('pointerdown', e => {
+        if (e.button > 0) return;
+        e.preventDefault();
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        clearTimeout(hw.timer);
+        hw.cur = { pts: [pointOf(e)] };
+        hw.strokes.push(hw.cur);
+        redraw();
+        $('cz-msg').textContent = '';
+    });
+    canvas.addEventListener('pointermove', e => {
+        if (!hw.cur) return;
+        e.preventDefault();
+        const c = ctx2d();
+        const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+        (list.length ? list : [e]).forEach(ev => {
+            const prev = hw.cur.pts[hw.cur.pts.length - 1];
+            const p = pointOf(ev, prev);
+            if (Math.hypot(p.x - prev.x, p.y - prev.y) < 1) return;
+            hw.cur.pts.push(p);
+            drawSeg(c, prev, p);
+        });
+    });
+    function endStroke() {
+        if (!hw.cur) return;
+        hw.cur = null;
+        scheduleRecognize(350);
+    }
+    canvas.addEventListener('pointerup', endStroke);
+    canvas.addEventListener('pointercancel', endStroke);
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    // Google 手寫辨識（免費、繁體）。兩個網址輪流試；都連不上就請訪客改用打字
+    const HW_URLS = ['https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8',
+                     'https://www.google.com.tw/inputtools/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8'];
+    function scheduleRecognize(delay) {
+        clearTimeout(hw.timer);
+        if (!hw.strokes.length) { setCands([], ''); return; }
+        $('cands').hidden = false;
+        $('cand-label').textContent = '辨識中…';
+        hw.waiting = true;
+        hw.timer = setTimeout(recognize, delay);
+    }
+    async function recognize() {
+        const id = ++hw.reqId;
+        if (!hw.strokes.length) { hw.waiting = false; return; }
+        hw.waiting = true;
+        const ink = hw.strokes.map(st => [st.pts.map(p => Math.round(p.x)), st.pts.map(p => Math.round(p.y)), []]);
+        const body = JSON.stringify({ options: 'enable_pre_space', requests: [{ writing_guide: { writing_area_width: Math.round(hw.size), writing_area_height: Math.round(hw.size) }, ink, language: 'zh_TW' }] });
+        for (const url of HW_URLS) {
+            try {
+                const ctl = new AbortController();
+                const stop = setTimeout(() => ctl.abort(), 7000);
+                const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ctl.signal });
+                clearTimeout(stop);
+                if (!res.ok) throw new Error(String(res.status));
+                const j = await res.json();
+                if (id !== hw.reqId) return;               // 又多寫了一筆，以新的為準
+                if (!Array.isArray(j) || j[0] !== 'SUCCESS') throw new Error(String(j && j[0]));
+                const list = (j[1] && j[1][0] && j[1][0][1]) || [];
+                const chars = [];
+                list.forEach(c => { const a = Array.from(String(c).trim()); if (a.length === 1 && /\p{Script=Han}/u.test(a[0]) && !chars.includes(a[0])) chars.push(a[0]); });
+                hw.waiting = false;
+                setCands(chars.slice(0, 6), chars.length ? '您寫的是哪一個字？點一下選定：' : '認不太出來，請寫大一點、清楚一點，或按「重寫」');
+                return;
+            } catch (err) {
+                if (id !== hw.reqId) return;
+            }
+        }
+        hw.waiting = false;
+        setCands([], '手寫辨識暫時連不上，請再寫一次，或改用「打字」');
+    }
+    function setCands(chars, label) {
+        hw.cands = chars;
+        hw.picked = chars[0] || '';
+        $('cands').hidden = !hw.strokes.length;
+        $('cand-label').textContent = label;
+        $('cand-list').innerHTML = chars.map((c, i) => `<button type="button" class="cand" aria-pressed="${i === 0}" data-c="${c}">${c}</button>`).join('');
+    }
+    $('cand-list').addEventListener('click', e => {
+        const b = e.target.closest('.cand');
+        if (!b) return;
+        hw.picked = b.dataset.c;
+        $('cand-list').querySelectorAll('.cand').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        $('cz-msg').textContent = '';
+    });
+    function clearPad() {
+        clearTimeout(hw.timer); hw.reqId++;
+        hw.strokes = []; hw.cur = null; hw.waiting = false;
+        setCands([], '');
+        redraw();
+    }
+    $('pad-clear').addEventListener('click', clearPad);
+    $('pad-undo').addEventListener('click', () => {
+        hw.strokes.pop();
+        redraw();
+        if (hw.strokes.length) scheduleRecognize(150); else clearPad();
+    });
+
+    function setMode(m, focus) {
+        inputMode = m;
+        $('mode-hand').setAttribute('aria-pressed', String(m === 'hand'));
+        $('mode-key').setAttribute('aria-pressed', String(m === 'key'));
+        $('pad-box').hidden = $('pad-tools').hidden = m !== 'hand';
+        $('cands').hidden = m !== 'hand' || !hw.strokes.length;
+        $('key-box').hidden = m !== 'key';
+        $('grid-hint').innerHTML = HINT[m];
+        $('cz-msg').textContent = '';
+        try { localStorage.setItem('ceziInputMode', m); } catch (e) {}
+        if (m === 'hand') requestAnimationFrame(sizePad);
+        else if (focus) input.focus();
+    }
+    $('mode-hand').addEventListener('click', () => setMode('hand'));
+    $('mode-key').addEventListener('click', () => setMode('key', true));
+    if (window.ResizeObserver) new ResizeObserver(() => sizePad()).observe(canvas);
+    window.addEventListener('resize', sizePad);
+
     async function go() {
-        const ch = lastHan(input.value);
-        if (!ch) { $('cz-msg').textContent = '請先在格子裡寫一個中文字'; input.focus(); return; }
-        input.value = ch;
-        input.blur();
         const btn = $('cz-go');
+        let ch = '';
+        if (inputMode === 'hand') {
+            if (!hw.strokes.length) { $('cz-msg').textContent = '請先用手指在格子裡寫一個字'; return; }
+            if (hw.waiting) {                    // 還在辨識：等它辨識完再測字
+                btn.disabled = true; btn.textContent = '辨識中…';
+                clearTimeout(hw.timer);
+                await recognize();
+                btn.disabled = false; btn.textContent = '誠心測字';
+            }
+            ch = hw.picked;
+            if (!ch) { $('cz-msg').textContent = '認不出這個字，請按「重寫」再寫一次，或改用「打字」'; return; }
+        } else {
+            ch = lastHan(input.value);
+            if (!ch) { $('cz-msg').textContent = '請先在格子裡寫一個中文字'; input.focus(); return; }
+            input.value = ch;
+            input.blur();
+        }
         btn.disabled = true; btn.textContent = '測字中…';
         const data = await loadData();
         const now = new Date();
@@ -617,11 +841,13 @@
         $('result').hidden = true;
         $('ask').hidden = false;
         input.value = '';
+        clearPad();
         $('cz-question').value = '';
         $('cz-msg').textContent = '';
         showHeaderDate(new Date());
+        if (inputMode === 'hand') requestAnimationFrame(sizePad);
         window.scrollTo({ top: Math.max(0, $('ask').getBoundingClientRect().top + window.scrollY - 12), behavior: reduceMotion ? 'auto' : 'smooth' });
-        setTimeout(() => input.focus(), 350);
+        if (inputMode === 'key') setTimeout(() => input.focus(), 350);
     }
 
     // ---- 問事類別 ----
@@ -641,6 +867,9 @@
         const saved = readState();
         if (saved && TOPICS.includes(saved.topic)) topic = saved.topic;
         renderTopics();
+        let m = 'hand';
+        try { if (localStorage.getItem('ceziInputMode') === 'key') m = 'key'; } catch (e) {}
+        setMode(m);
         showHeaderDate(new Date());
         $('cz-go').addEventListener('click', go);
         $('cz-again').addEventListener('click', again);
