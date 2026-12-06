@@ -167,8 +167,13 @@
         const NOTE_LH = 58;
         const GRID = 300;                // 測字的米字格大小
         // 依內容算出剛好的高度（最後一行之後留約 120px 放頁尾）
+        // 手寫的字：先把筆跡圖片載入，畫在米字格裡（大小、位置、歪斜都照原樣）
+        let handImg = null;
+        if (cezi && e.hand) {
+            handImg = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = e.hand; });
+        }
         let endY = cezi
-            ? 150 + 60 + GRID + 90 + infoLines.length * 64 + 20 + (e.time ? 48 : 0) + (e.pillars ? 48 : 0)
+            ? 150 + 60 + GRID + (handImg ? 60 : 0) + 90 + infoLines.length * 64 + 20 + (e.time ? 48 : 0) + (e.pillars ? 48 : 0)
             : 150 + 110 + 50 + 90 + poemLines.length * 84 + 20 + (e.time ? 48 : 0) + (e.pillars ? 48 : 0);
         if (e.note) endY += 40 + 70 + 70 + noteLines.length * NOTE_LH;
         const height = endY + 120;
@@ -203,10 +208,17 @@
             ctx.moveTo(gx + GRID, gy); ctx.lineTo(gx, gy + GRID);
             ctx.stroke();
             ctx.restore();
-            ctx.fillStyle = '#3d2c1d'; ctx.font = `600 220px ${FONT}`; ctx.textBaseline = 'middle';
-            ctx.fillText(e.char || '', W / 2, gy + GRID / 2 + 8);
-            ctx.textBaseline = 'alphabetic';
-            y = gy + GRID + 90;
+            if (handImg) {
+                ctx.drawImage(handImg, gx + 2, gy + 2, GRID - 4, GRID - 4);
+                ctx.fillStyle = '#5e4a3a'; ctx.font = `400 34px ${FONT}`;
+                ctx.fillText(`辨識為「${e.char || ''}」`, W / 2, gy + GRID + 60);
+                y = gy + GRID + 60 + 90;
+            } else {
+                ctx.fillStyle = '#3d2c1d'; ctx.font = `600 220px ${FONT}`; ctx.textBaseline = 'middle';
+                ctx.fillText(e.char || '', W / 2, gy + GRID / 2 + 8);
+                ctx.textBaseline = 'alphabetic';
+                y = gy + GRID + 90;
+            }
             ctx.fillStyle = '#3d2c1d'; ctx.font = `400 40px ${FONT}`;
             infoLines.forEach(l => { ctx.fillText(l, W / 2, y); y += 64; });
         } else {

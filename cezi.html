@@ -129,6 +129,20 @@
     .res-halo { position: absolute; left: 50%; top: 68px; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; z-index: -1; opacity: 0.6; pointer-events: none;
         background: radial-gradient(closest-side, rgba(255, 222, 150, 0.95), rgba(255, 222, 150, 0.3) 62%, rgba(255, 222, 150, 0)); }
     #res-char { font-size: 96px; font-weight: 600; line-height: 1; color: var(--ink); }
+    /* 手寫的字：結果的米字格裡放訪客自己寫的筆跡（大小、位置、歪斜都照原樣） */
+    #res-ink { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #res-ink[hidden], #res-char[hidden], .res-recog[hidden], .res-hand[hidden] { display: none; }
+    .res-recog { margin-top: 0.45rem; font-size: var(--fs-sm); color: var(--ink-2); letter-spacing: 0.05em; }
+    .res-recog b { font-size: 1.2rem; font-weight: 600; color: var(--cinnabar); }
+    /* 字相觀察：大小、位置、歪斜、粗細、筆勢 */
+    .res-hand { margin-top: 1rem; padding: 0.85rem 0.85rem 0.65rem; text-align: left; background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; }
+    .res-hand-title { display: flex; align-items: center; justify-content: center; gap: 0.6em; font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.2em; color: var(--brown); margin-bottom: 0.55rem; }
+    .res-hand-title::before, .res-hand-title::after { content: ''; flex: 0 1 34px; height: 1px; background: linear-gradient(90deg, rgba(184, 145, 63, 0), var(--gold)); }
+    .res-hand-title::after { background: linear-gradient(90deg, var(--gold), rgba(184, 145, 63, 0)); }
+    .res-hand dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; font-size: var(--fs-sm); line-height: 1.65; }
+    .res-hand dt { font-weight: 600; color: var(--gold-2); white-space: nowrap; }
+    .res-hand dd { color: var(--ink-2); }
+    .res-hand-note { margin-top: 0.5rem; font-size: var(--fs-xs); line-height: 1.6; color: var(--ink-3); text-align: center; }
     .res-arrow { width: 1px; height: 26px; margin: 0.55rem auto 0.4rem; background: linear-gradient(180deg, rgba(184, 145, 63, 0), var(--gold)); position: relative; }
     .res-arrow::after { content: ""; position: absolute; left: -5px; bottom: -2px; border-left: 5.5px solid transparent; border-right: 5.5px solid transparent; border-top: 7px solid var(--gold); }
     /* 拆出來的部件：一格一格小方塊，中間用「＋」連起來 */
@@ -278,12 +292,18 @@
                 <p class="res-q" id="res-q" hidden></p>
                 <div class="res-stage">
                     <div class="res-halo" id="res-halo" aria-hidden="true"></div>
-                    <div class="res-grid" id="res-grid"><span id="res-char"></span></div>
+                    <div class="res-grid" id="res-grid"><span id="res-char"></span><img id="res-ink" alt="您手寫的字" hidden></div>
+                    <p class="res-recog" id="res-recog" hidden></p>
                     <div class="res-arrow" id="res-arrow" aria-hidden="true"></div>
                     <div class="parts" id="res-parts"></div>
                     <p class="res-struct" id="res-struct"></p>
                     <p class="res-sub" id="res-sub"></p>
                     <p class="res-note" id="res-note" hidden></p>
+                </div>
+                <div class="res-hand" id="res-hand" hidden>
+                    <p class="res-hand-title">字相觀察</p>
+                    <dl id="res-hand-list"></dl>
+                    <p class="res-hand-note" id="res-hand-note"></p>
                 </div>
                 <p class="res-time" id="res-time"></p>
             </div>
@@ -474,6 +494,7 @@
         if (s.question) lines.push(`想問：${s.question}`);
         const sp = splitSummary(s);
         if (sp) lines.push(`拆字：${sp}`);
+        if (s.hand) lines.push(`字相：${s.hand.short}`);
         return lines;
     }
 
@@ -489,6 +510,7 @@
             char: state.char,
             title: `測字「${state.char}」`,
             poem: summaryLines(state).join('\n'),
+            hand: state.hand && state.hand.img || '',
             pillars: pillarsText(pillarsAt(new Date(state.when)))
         })
     };
@@ -512,14 +534,19 @@
             `所問之事：${s.topic === '綜合' ? '綜合運勢' : s.topic}` + (s.question ? `（我想問：${s.question}）` : ''),
             p ? `測字時間：${when.getFullYear()}年 ${when.getMonth() + 1}月 ${when.getDate()}日 ${pad(when.getHours())}:${pad(when.getMinutes())}（${p.year}年 ${p.month}月 ${p.day}日 ${p.hour}時）` : '',
             splitLineForAI(s),
+            s.hand ? '字相（我用手指在米字格裡親手寫的字；以下由手機觸控螢幕量測，粗細輕重為估算）：' : '',
+            ...(s.hand ? s.hand.lines.map(([k, v]) => `・${k}：${v}`) : []),
             '請依傳統測字法，結合所問之事來解：',
-            '1. 拆字：說明各部件的字義與象徵，和所問之事的關係',
-            '2. 增減筆畫、部件移位或與其他字相合：會變成什麼字，透露什麼吉凶',
-            '3. 字音諧音與字義聯想',
-            '4. 看字中部件的五行，與測字時間四柱的天干地支五行互相參照（生剋合沖），說明時機是有利還是需要謹慎',
-            '5. 綜合以上，直接回答所問之事的吉凶與發展',
-            '6. 給我具體可行的建議',
-            '7. 推算轉機的時間點：以測字當下的年月日時為準，應期較短，請以一個月內或三個月內為主。一個月內的請具體到哪幾天（附日干支），一到三個月的請具體到哪個節氣之後、哪個月（附月干支），並說明推算理由；若三個月內轉機不明顯，請直說並指出其中相對較好的時間點；若已是好時機，也請說明大約持續到何時',
+            ...[
+                '拆字：說明各部件的字義與象徵，和所問之事的關係',
+                s.hand ? '字相：傳統測字也看寫字的人怎麼寫。請依上面的筆跡觀察（字的大小與位置、字形、端正或歪斜、筆畫粗細輕重、筆勢快慢），解讀我目前的心境、氣勢與所問之事的走向，並與拆字的結果互相參照' : '',
+                '增減筆畫、部件移位或與其他字相合：會變成什麼字，透露什麼吉凶',
+                '字音諧音與字義聯想',
+                '看字中部件的五行，與測字時間四柱的天干地支五行互相參照（生剋合沖），說明時機是有利還是需要謹慎',
+                '綜合以上，直接回答所問之事的吉凶與發展',
+                '給我具體可行的建議',
+                '推算轉機的時間點：以測字當下的年月日時為準，應期較短，請以一個月內或三個月內為主。一個月內的請具體到哪幾天（附日干支），一到三個月的請具體到哪個節氣之後、哪個月（附月干支），並說明推算理由；若三個月內轉機不明顯，請直說並指出其中相對較好的時間點；若已是好時機，也請說明大約持續到何時'
+            ].filter(Boolean).map((t, i) => `${i + 1}. ${t}`),
             up ? '日期干支請直接對照下表，不要自行換算：' : '',
             up ? `未來三個月節氣換月：${up.months}` : '',
             up ? `未來一個月日干支：${up.days}` : ''
@@ -531,7 +558,8 @@
         const parts = s.split ? ' 拆字 ' + s.split.parts.join('＋') : (s.atomic ? ' 獨體字' : ' 拆字');
         const q = s.question ? ' ' + s.question.slice(0, 30) : '';
         const timePart = p ? ` 測字時間 ${p.year}年${p.month}月${p.day}日${p.hour}時` : '';
-        const query = `測字「${s.char}」 問${s.topic === '綜合' ? '綜合運勢' : s.topic}${q}${timePart}${parts} 增減筆畫 諧音 字義 干支五行 白話解析 推算一個月內或三個月內何時轉機`;
+        const hand = s.hand ? ' 字相 ' + s.hand.keys.join(' ') : '';
+        const query = `測字「${s.char}」 問${s.topic === '綜合' ? '綜合運勢' : s.topic}${q}${timePart}${parts}${hand} 增減筆畫 諧音 字義 干支五行 白話解析 推算一個月內或三個月內何時轉機`;
         $('google-ai-link').href = `https://www.google.com/search?udm=50&q=${encodeURIComponent(query)}`;
         const full = encodeURIComponent(buildPrompt());
         $('chatgpt-link').href = `https://chatgpt.com/?q=${full}`;
@@ -555,6 +583,15 @@
         $('res-q').hidden = !s.question;
         $('res-q').textContent = s.question ? `「${s.question}」` : '';
         $('res-char').textContent = s.char;
+        const ink = s.hand && s.hand.img;
+        $('res-char').hidden = !!ink;
+        $('res-ink').hidden = !ink;
+        if (ink) $('res-ink').src = ink;
+        $('res-recog').hidden = !ink;
+        $('res-recog').innerHTML = ink ? `辨識為「<b>${esc(s.char)}</b>」` : '';
+        $('res-hand').hidden = !s.hand;
+        $('res-hand-list').innerHTML = s.hand ? s.hand.lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('') : '';
+        $('res-hand-note').textContent = s.hand ? '這些筆跡特徵會連同拆字，一起交給 AI 解析。' : '';
         const partsEl = $('res-parts');
         if (s.split) {
             partsEl.classList.toggle('many', s.split.parts.length >= 4);
@@ -589,7 +626,7 @@
         const off = tiles.map(t => { const r = t.getBoundingClientRect(); return { x: cx - (r.left + r.width / 2), y: cy - (r.top + r.height / 2) }; });
         const tl = gsap.timeline();
         tl.from(grid, { scale: 0.86, opacity: 0, duration: 0.4, ease: 'power2.out', clearProps: 'transform,opacity' }, 0)
-          .from('#res-char', { opacity: 0, scale: 1.3, filter: 'blur(10px)', duration: 0.8, ease: 'power2.out', clearProps: 'filter,transform,opacity' }, 0.15)
+          .from(state.hand && state.hand.img ? '#res-ink' : '#res-char', { opacity: 0, scale: 1.3, filter: 'blur(10px)', duration: 0.8, ease: 'power2.out', clearProps: 'filter,transform,opacity' }, 0.15)
           .fromTo('#res-halo', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1.15, duration: 0.6, ease: 'power2.out' }, 0.15)
           .to('#res-halo', { opacity: 0.6, scale: 1, duration: 1.1, ease: 'sine.inOut', clearProps: 'transform,opacity' }, 0.75)
           .addLabel('split', 0.8);
@@ -598,7 +635,7 @@
               .from(tiles, { x: i => off[i].x, y: i => off[i].y, scale: 0.35, opacity: 0, duration: 0.7, ease: 'back.out(1.3)', stagger: 0.12, clearProps: 'transform,opacity' }, 'split+=0.1')
               .from('#res-parts .plus', { opacity: 0, duration: 0.25, clearProps: 'opacity' }, '>-0.3');
         }
-        const rest = ['#res-struct', '#res-sub', '#res-note', '#res-time'].map(sel => document.querySelector(sel)).filter(el => el && !el.hidden && el.textContent);
+        const rest = ['#res-recog', '#res-struct', '#res-sub', '#res-note', '#res-hand', '#res-time'].map(sel => document.querySelector(sel)).filter(el => el && !el.hidden && el.textContent);
         if (rest.length) tl.from(rest, { opacity: 0, y: 8, duration: 0.4, stagger: 0.08, clearProps: 'opacity,transform' }, tiles.length ? '>-0.2' : 'split');
         tl.from('#ai-section .ai-link', { opacity: 0, y: 12, scale: 0.94, duration: 0.4, ease: 'back.out(1.6)', stagger: 0.05, clearProps: 'opacity,transform' }, '>-0.2');
     }
@@ -628,9 +665,11 @@
     // ---- 手寫板：用手指在米字格裡寫字，寫完交給手寫辨識，列出候選字讓訪客點選 ----
     const canvas = $('cz-pad'), padBox = $('pad-box');
     const hw = { strokes: [], cur: null, picked: '', cands: [], reqId: 0, timer: 0, waiting: false, size: 0 };
+    function resetTouchStats() { Object.assign(hw, { cN: 0, cSum: 0, cMin: Infinity, cMax: 0, pMin: Infinity, pMax: 0 }); }
+    resetTouchStats();
     let inputMode = 'hand';
     const HINT = {
-        hand: '不用多想，<span class="nb">第一個浮現在心裡的字就好；</span><span class="nb">寫完在下方點選您寫的字。</span>',
+        hand: '不用多想，<span class="nb">照平常的習慣寫就好；</span><span class="nb">字的大小、位置、歪斜、粗細</span><span class="nb">也會一起納入解析。</span>',
         key: '不用多想，<span class="nb">第一個浮現在心裡的字就好；</span><span class="nb">注音、倉頡、手寫鍵盤都可以。</span>'
     };
     function sizePad() {
@@ -669,15 +708,27 @@
         padBox.classList.toggle('has-ink', hw.strokes.length > 0);
         $('pad-undo').disabled = $('pad-clear').disabled = hw.strokes.length === 0;
     }
+    // 螢幕感應到的觸控資料：手指接觸面積（width/height）與按壓力道（pressure），手機有提供才用得到
+    function touchInfo(e) {
+        const contact = e.pointerType === 'touch' && e.width > 1 ? (e.width + e.height) / 2 : 0;
+        const pr = e.pointerType !== 'mouse' && e.pressure > 0 && e.pressure !== 0.5 && e.pressure !== 1 ? e.pressure : 0;
+        if (contact) { hw.cN++; hw.cSum += contact; hw.cMin = Math.min(hw.cMin, contact); hw.cMax = Math.max(hw.cMax, contact); }
+        if (pr) { hw.pMin = Math.min(hw.pMin, pr); hw.pMax = Math.max(hw.pMax, pr); }
+        return { contact, pr };
+    }
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     function pointOf(e, prev) {
         const r = canvas.getBoundingClientRect();
         const x = e.clientX - r.left, y = e.clientY - r.top, t = e.timeStamp || performance.now();
-        // 筆畫粗細：寫得快就細一點、慢就粗一點，像毛筆
+        const { contact, pr } = touchInfo(e);
+        // 筆畫粗細：手指壓得越重、接觸面越大就越粗；寫得慢也會粗一點、快就細一點，像毛筆
         const base = hw.size / 26;
-        let w = base;
+        const cF = contact ? clamp(contact / (hw.cSum / hw.cN), 0.7, 1.45) : 1;
+        const pF = pr ? clamp(0.55 + pr * 0.9, 0.6, 1.45) : 1;
+        let w = base * cF * pF;
         if (prev) {
             const v = Math.hypot(x - prev.x, y - prev.y) / Math.max(1, t - prev.t);
-            w = Math.max(base * 0.55, Math.min(base * 1.15, base * (1.2 - v * 0.35)));
+            w = base * clamp(1.2 - v * 0.35, 0.55, 1.15) * cF * pF;
             w = prev.w * 0.65 + w * 0.35;
         }
         return { x, y, t, w };
@@ -771,6 +822,7 @@
     function clearPad() {
         clearTimeout(hw.timer); hw.reqId++;
         hw.strokes = []; hw.cur = null; hw.waiting = false;
+        resetTouchStats();
         setCands([], '');
         redraw();
     }
@@ -780,6 +832,110 @@
         redraw();
         if (hw.strokes.length) scheduleRecognize(150); else clearPad();
     });
+
+    // ---- 字相：從筆跡量出大小、位置、字形、歪斜、粗細輕重與筆勢快慢 ----
+    function analyzeInk(strokes, S) {
+        const all = strokes.flatMap(st => st.pts);
+        if (!all.length || !S) return null;
+        const r0 = n => Math.round(n);
+        // 大小與字形（含筆畫粗細的外框）
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        all.forEach(p => { x0 = Math.min(x0, p.x - p.w / 2); x1 = Math.max(x1, p.x + p.w / 2); y0 = Math.min(y0, p.y - p.w / 2); y1 = Math.max(y1, p.y + p.w / 2); });
+        const bw = (x1 - x0) / S, bh = (y1 - y0) / S, big = Math.max(bw, bh);
+        const sizeWord = big >= 0.9 ? '很大' : big >= 0.7 ? '偏大' : big >= 0.45 ? '適中' : big >= 0.3 ? '偏小' : '很小';
+        const sizeText = { '很大': '字很大，幾乎撐滿格子', '偏大': '字偏大', '適中': '大小適中', '偏小': '字偏小', '很小': '字很小，只占格子一角' }[sizeWord] + `（約占格子寬 ${r0(bw * 100)}%、高 ${r0(bh * 100)}%）`;
+        const ar = bw / Math.max(bh, 0.01);
+        const shape = ar > 1.3 ? '字形寬扁' : ar < 0.77 ? '字形瘦長' : '字形方正';
+        // 位置：以筆畫長度為權重的重心
+        let L = 0, mx = 0, my = 0;
+        strokes.forEach(st => {
+            const q = st.pts;
+            if (q.length === 1) { L += 1; mx += q[0].x; my += q[0].y; return; }
+            for (let i = 1; i < q.length; i++) { const l = Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y); L += l; mx += (q[i].x + q[i - 1].x) / 2 * l; my += (q[i].y + q[i - 1].y) / 2 * l; }
+        });
+        const dx = mx / L / S - 0.5, dy = my / L / S - 0.5;
+        const hx = dx < -0.07 ? '左' : dx > 0.07 ? '右' : '', vy = dy < -0.07 ? '上' : dy > 0.07 ? '下' : '';
+        let pos = hx || vy ? `重心偏${hx}${vy}` : '重心居中';
+        if (all.some(p => p.x < 0 || p.y < 0 || p.x > S || p.y > S)) pos += '，筆畫寫出格子外';
+        else if (x0 <= S * 0.015 || y0 <= S * 0.015 || x1 >= S * 0.985 || y1 >= S * 0.985) pos += '，筆畫碰到格子邊';
+        // 歪斜：直的筆畫才量角度（橫畫看上揚或下斜，豎畫看左傾或右傾）
+        const H = [], V = [];
+        strokes.forEach(st => {
+            const q = st.pts;
+            if (q.length < 3) return;
+            const a = q[0], b = q[q.length - 1];
+            let ux = b.x - a.x, uy = b.y - a.y;
+            const chord = Math.hypot(ux, uy);
+            if (chord < S * 0.12) return;
+            // 只量「直」的筆畫：每一點離首尾連線都不超過連線長的 8%（撇、捺、彎鉤、曲筆不量）
+            let dev = 0;
+            q.forEach(p => { dev = Math.max(dev, Math.abs((p.x - a.x) * uy - (p.y - a.y) * ux) / chord); });
+            if (dev / chord > 0.08) return;
+            const deg = Math.atan2(uy, ux) * 180 / Math.PI;           // 螢幕座標：往右為 0°，往下為正
+            const fromH = Math.min(Math.abs(deg), 180 - Math.abs(deg));
+            if (fromH <= 25) {
+                if (ux < 0) { ux = -ux; uy = -uy; }                    // 一律當成由左往右
+                H.push({ a: Math.atan2(-uy, ux) * 180 / Math.PI, w: chord });   // 正值＝向右上揚
+            } else if (fromH >= 65) {
+                if (uy < 0) { ux = -ux; uy = -uy; }                    // 一律當成由上往下
+                V.push({ a: Math.atan2(-ux, uy) * 180 / Math.PI, w: chord });   // 正值＝上端偏右（向右傾）
+            }
+        });
+        const wavg = arr => arr.reduce((s, o) => s + o.a * o.w, 0) / arr.reduce((s, o) => s + o.w, 0);
+        const parts = [];
+        let bad = 0, hAvg = null, vAvg = null, hStd = 0;
+        if (H.length) {
+            hAvg = wavg(H);
+            hStd = Math.sqrt(H.reduce((s, o) => s + (o.a - hAvg) * (o.a - hAvg) * o.w, 0) / H.reduce((s, o) => s + o.w, 0));
+            const a = Math.abs(hAvg), d = r0(a);
+            parts.push(a < 3 ? `橫畫很平（約 ${d}°）` : hAvg > 0 ? (a <= 9 ? `橫畫略向右上揚 ${d}°` : a <= 14 ? `橫畫向右上揚 ${d}°` : `橫畫明顯向右上揚 ${d}°`) : (a <= 6 ? `橫畫略向右下斜 ${d}°` : `橫畫明顯向右下斜 ${d}°`));
+            if (hAvg > 14 || hAvg < -6) bad += 2; else if (hAvg > 9 || hAvg < -3) bad += 1;
+            if (H.length >= 2) { if (hStd >= 9) { parts.push('各橫畫角度參差'); bad += 1; } else if (hStd <= 4) parts.push('各橫畫角度一致'); }
+        }
+        if (V.length) {
+            vAvg = wavg(V);
+            const a = Math.abs(vAvg), d = r0(a), dir = vAvg > 0 ? '右' : '左';
+            parts.push(a <= 3 ? '豎畫端直' : a <= 9 ? `豎畫略向${dir}傾 ${d}°` : `豎畫明顯向${dir}傾 ${d}°`);
+            if (a > 9) bad += 2; else if (a > 4) bad += 1;
+        }
+        let slant;
+        if (!H.length && !V.length) slant = '筆畫多為斜筆或曲筆，量不出明顯的歪斜';
+        else {
+            const lean = vAvg !== null && Math.abs(vAvg) > 4 ? `、向${vAvg > 0 ? '右' : '左'}傾` : (hAvg !== null && hAvg > 9 ? '、右上揚' : hAvg !== null && hAvg < -3 ? '、右下斜' : '');
+            slant = (bad === 0 ? '整體端正' : bad <= 1 ? `整體略有歪斜${lean}` : `整體明顯歪斜${lean}`) + '：' + parts.join('，');
+        }
+        // 粗細輕重：畫在螢幕上的筆畫粗細（由按壓、接觸面積與速度決定）
+        const base = S / 26, ws = all.map(p => p.w);
+        const wAvg = ws.reduce((a, b) => a + b, 0) / ws.length;
+        const cv = Math.sqrt(ws.reduce((a, b) => a + (b - wAvg) * (b - wAvg), 0) / ws.length) / wAvg;
+        const thick = wAvg / base > 1.0 ? '偏粗' : wAvg / base < 0.78 ? '偏細' : '適中';
+        const vary = cv > 0.22 ? '輕重變化明顯，有提有按' : cv < 0.1 ? '粗細平均' : '略有輕重';
+        const hasP = hw.pMax - hw.pMin > 0.03, hasC = hw.cMax - hw.cMin > 0.5;
+        const src = hasP ? '依螢幕感應的按壓力道、手指接觸面積與書寫速度估算' : hasC ? '依螢幕感應的手指接觸面積與書寫速度估算' : '依書寫速度估算，這支手機沒有提供按壓資料';
+        const weight = `筆畫${thick}，${vary}（${src}）`;
+        // 筆勢：速度、節奏
+        const t0 = all[0].t, t1 = all[all.length - 1].t;
+        const total = Math.max(0, (t1 - t0) / 1000);
+        const drawT = strokes.reduce((s, st) => s + (st.pts[st.pts.length - 1].t - st.pts[0].t), 0) / 1000;
+        const v = (L / S) / Math.max(drawT, 0.2);
+        const speed = v < 0.9 ? '寫得從容緩慢' : v < 1.8 ? '速度適中' : v < 3 ? '寫得偏快' : '寫得很快，一氣呵成';
+        const gaps = strokes.length > 1 ? (total - drawT) / (strokes.length - 1) : 0;
+        const rhythm = strokes.length > 1 ? (gaps > 0.8 ? '，筆與筆之間停頓較久' : gaps < 0.25 ? '，筆畫連貫' : '') : '';
+        const flow = `${speed}，共 ${strokes.length} 筆，約 ${total.toFixed(1)} 秒寫完${rhythm}`;
+        const lines = [['大小', sizeText], ['字形', shape], ['位置', pos], ['歪斜', slant], ['粗細', weight], ['筆勢', flow]];
+        const short = [sizeWord === '適中' ? '大小適中' : '字' + sizeWord, pos.split('，')[0], slant.split('：')[0], '筆畫' + thick, speed.replace('寫得', '')].join('、');
+        const keys = [sizeWord === '適中' ? '大小適中' : '字' + sizeWord, pos.split('，')[0].replace('重心', ''), slant.split('：')[0].replace('整體', ''), '筆畫' + thick];
+        return { lines, short, keys };
+    }
+    // 把手寫的字存成一張小圖（顯示在結果、存進我的籤本）
+    function exportInk() {
+        try {
+            const c = document.createElement('canvas');
+            c.width = c.height = 320;
+            c.getContext('2d').drawImage(canvas, 0, 0, 320, 320);
+            return c.toDataURL('image/png');
+        } catch (e) { return ''; }
+    }
 
     function setMode(m, focus) {
         inputMode = m;
@@ -827,7 +983,12 @@
         // 部件本身若也是合體字，再往下拆一層（偏旁不拆）
         const canSplit = p => { const e = data && data.get(p); return e && e.code !== '-'; };
         const subs = split ? split.parts.filter((p, i, a) => !isRadical(p) && a.indexOf(p) === i && canSplit(p)).map(p => ({ part: p, parts: data.get(p).parts })) : [];
-        state = { char: ch, topic, question: $('cz-question').value.trim().slice(0, 120), when: now.getTime(), split, subs, atomic, noData: !data };
+        let hand = null;
+        if (inputMode === 'hand' && hw.strokes.length) {
+            const a = analyzeInk(hw.strokes, hw.size);
+            if (a) hand = { img: exportInk(), lines: a.lines, short: a.short, keys: a.keys };
+        }
+        state = { char: ch, topic, question: $('cz-question').value.trim().slice(0, 120), when: now.getTime(), split, subs, atomic, noData: !data, hand };
         saveState();
         showHeaderDate(now);
         btn.disabled = false; btn.textContent = '誠心測字';
