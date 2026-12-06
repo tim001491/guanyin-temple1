@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>測字・一字問心事｜觀瀑觀音禪寺</title>
+<meta name="description" content="心中默念所問之事，寫下一個字：看它拆成哪些部件，再一鍵請 AI 依傳統測字法（拆字、增減筆畫、諧音、字義），配合測字當下的年月日時干支白話解析。免費使用。">
+<meta name="theme-color" content="#f4f1ea">
+<meta property="og:type" content="website">
+<meta property="og:title" content="測字・一字問心事｜觀瀑觀音禪寺">
+<meta property="og:description" content="寫下一個字，看它拆成什麼，再請 AI 依傳統測字法配合時辰干支為您解析。">
+<meta property="og:image" content="https://xn--dett40e76kpzn.online/cezi/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://xn--dett40e76kpzn.online/cezi.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap">
+<!-- 農曆／干支（和首頁同一套） -->
+<script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.8/lunar.min.js" defer></script>
+<style>
+    /* ===== 與首頁同一套顏色與字級 ===== */
+    :root {
+        --paper: #f4f1ea; --paper-2: #faf7f0; --card: #fffdf8; --line: #e4dacb; --line-2: #d3c2a5;
+        --ink: #3d2c1d; --ink-2: #5e4a3a; --ink-3: #7c6756; --brown: #7b5d3f; --accent: #a58362;
+        --gold: #b8913f; --gold-2: #a07a32; --cinnabar: #b0433a;
+        --fs-xs: 0.8125rem; --fs-sm: 0.9rem; --fs-md: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.3rem;
+        --shadow: 0 12px 30px -14px rgba(104, 74, 38, 0.35), 0 2px 6px -2px rgba(104, 74, 38, 0.12);
+        --shadow-sm: 0 3px 10px -5px rgba(104, 74, 38, 0.35);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Noto Serif TC', serif; color: var(--ink); display: flex; justify-content: center; min-height: 100vh;
+        padding: max(14px, env(safe-area-inset-top)) 18px max(32px, env(safe-area-inset-bottom)); background: transparent; }
+    .container { width: 100%; max-width: 480px; text-align: center; }
+    @media (min-width: 760px) { .container { max-width: 500px; } body { padding-top: 28px; } }
+    .nb { display: inline-block; }
+
+    /* 背景：首頁同一張山水，不動；蓋一層較厚的米色，讓字更清楚 */
+    .bg-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--paper); }
+    .bg-art { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max(100vw, calc(100vh * 1536 / 2720)); aspect-ratio: 1536 / 2720;
+        background: url(bg-shanshui-sm.webp) 0 0 / 100% 100% no-repeat; }
+    @media (min-width: 600px), (min-resolution: 2.5dppx) { .bg-art { background-image: url(bg-shanshui.webp); } }
+    .bg-scene::after { content: ""; position: absolute; inset: 0;
+        background: linear-gradient(180deg, rgba(250, 246, 236, 0.45) 0%, rgba(250, 246, 236, 0.66) 45%, rgba(250, 246, 236, 0.5) 100%); }
+
+    .back { display: inline-block; margin-bottom: 0.4rem; color: var(--brown); font-size: 0.95rem; text-decoration: none; padding: 6px 16px; border: 1px solid #ddd8cf; border-radius: 50px; background: rgba(255, 255, 255, 0.7); }
+    .top-row { text-align: left; }
+
+    /* 標題：和首頁一樣，左邊一顆「觀瀑」紅印 */
+    header h1 { font-size: 2.3rem; font-weight: 600; letter-spacing: 0.14em; margin: 0.5rem 0 0.4rem; color: var(--brown); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
+    .title-wrap { display: inline-flex; align-items: center; }
+    .title-text { margin-right: -0.14em; }
+    .title-seal { flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 0.4em; height: 2.4em; width: 2.3em; margin-right: 0.5em; font-weight: 600; line-height: 1.05; letter-spacing: 0; color: #fff; background-color: var(--cinnabar); border-radius: 3px; text-shadow: none; }
+    .title-seal > span { writing-mode: vertical-rl; }
+    .lead { font-size: var(--fs-md); line-height: 1.8; letter-spacing: 0.05em; color: var(--ink-2); margin-bottom: 0.6rem; }
+    #date-display { font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: 0.8rem; line-height: 1.65; }
+    #bazi-display { display: flex; justify-content: space-around; padding: 0.6rem 0 0.5rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 1.3rem; user-select: none; }
+    .bazi-column { display: flex; flex-direction: column; align-items: center; width: 25%; }
+    .bazi-char { font-size: 1.45rem; font-weight: 600; line-height: 1.12; color: var(--cinnabar); }
+    .bazi-label { font-size: var(--fs-xs); letter-spacing: 0.1em; color: var(--ink-3); margin-top: 0.3rem; }
+
+    /* 卡片：和首頁籤卡同款，內圈一道金色細框 */
+    .cz-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1.4rem 1rem 1.3rem; box-shadow: var(--shadow), inset 0 0 0 7px var(--card), inset 0 0 0 8px #e8d6b0; }
+    .step { display: flex; align-items: center; justify-content: center; gap: 0.5em; font-size: var(--fs-md); font-weight: 600; letter-spacing: 0.1em; color: var(--brown); margin: 0.2rem 0 0.7rem; }
+    .step i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: 50%; font-size: 0.8rem; letter-spacing: 0; color: #fff8ea; background: var(--cinnabar); }
+    .step small { font-weight: 400; font-size: var(--fs-xs); letter-spacing: 0.04em; color: var(--ink-3); }
+
+    /* 問事類別：四欄小圓角按鈕，選到的變朱紅 */
+    .topics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-bottom: 1.3rem; }
+    .topic { min-height: 40px; font-family: inherit; font-size: min(0.95rem, 3.9vw); letter-spacing: 0.06em; color: var(--brown); background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+    .topic[aria-checked="true"] { color: var(--cinnabar); font-weight: 600; background: #fff3e6; border-color: var(--cinnabar); box-shadow: inset 0 0 0 1px rgba(176, 67, 58, 0.35); }
+
+    /* 米字格：金色外框、朱紅虛線，字寫在中間 */
+    .grid-box { position: relative; width: 168px; height: 168px; margin: 0 auto; border: 2px solid var(--gold); background-color: #fffaf0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg stroke='%23b0433a' stroke-opacity='.32' stroke-width='.6' stroke-dasharray='3 2.4' fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath d='M50 0V100M0 50H100M0 0L100 100M100 0L0 100'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: 100% 100%; box-shadow: 0 6px 18px -10px rgba(104, 74, 38, 0.45); }
+    .grid-box:focus-within { border-color: var(--cinnabar); box-shadow: 0 0 0 4px rgba(214, 178, 100, 0.25), 0 6px 18px -10px rgba(104, 74, 38, 0.45); }
+    #cz-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; text-align: center; font-family: inherit; font-size: 112px; font-weight: 600; line-height: 1; color: var(--ink); caret-color: var(--cinnabar); outline: none; }
+    #cz-input::placeholder { color: rgba(176, 67, 58, 0.16); font-weight: 400; }
+    .grid-hint { font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-3); margin: 0.6rem 0 1rem; }
+    .q-label { display: block; text-align: left; font-size: var(--fs-sm); color: var(--ink-2); margin: 0 0 0.35rem 0.2rem; }
+    .q-label small { color: var(--ink-3); }
+    #cz-question { width: 100%; min-height: 3.6em; padding: 0.55rem 0.7rem; font-family: inherit; font-size: var(--fs-sm); line-height: 1.7; color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+    #cz-question:focus { outline: none; border-color: var(--gold); }
+
+    /* 「誠心測字」：和首頁「誠心抽一籤」同款朱紅漆底按鈕 */
+    .primary-btn { font-family: inherit; font-size: 1.2rem; font-weight: 600; letter-spacing: 0.18em; color: #fff8ea; border: none; border-radius: 999px; padding: 14px 40px 14px calc(40px + 0.18em); cursor: pointer; margin-top: 1.2rem;
+        background: linear-gradient(180deg, #be4c3e 0%, #a53b2f 55%, #8f2f24 100%);
+        box-shadow: inset 0 0 0 1.5px rgba(242, 212, 150, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 18px -8px rgba(146, 47, 37, 0.65);
+        text-shadow: 0 1px 0 rgba(90, 20, 12, 0.35); transition: transform 0.25s ease, filter 0.25s ease; }
+    .primary-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .primary-btn:active { filter: brightness(0.97); transform: none; }
+    .primary-btn:disabled { background: #bcae9f; box-shadow: none; text-shadow: none; cursor: wait; }
+    #cz-msg { min-height: 1.5em; margin-top: 0.6rem; font-size: var(--fs-sm); color: var(--cinnabar); }
+
+    /* ===== 測字結果 ===== */
+    #result[hidden], #ask[hidden] { display: none; }
+    .res-topic { display: inline-block; margin-bottom: 0.9rem; padding: 3px 14px; font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--brown); background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 999px; }
+    .res-topic b { color: var(--cinnabar); font-weight: 600; }
+    .res-q { font-size: var(--fs-sm); line-height: 1.7; color: var(--ink-2); margin: -0.4rem 0 0.9rem; }
+    .res-stage { position: relative; z-index: 0; }
+    .res-grid { position: relative; width: 136px; height: 136px; margin: 0 auto; border: 2px solid var(--gold); background-color: #fffaf0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg stroke='%23b0433a' stroke-opacity='.3' stroke-width='.6' stroke-dasharray='3 2.4' fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath d='M50 0V100M0 50H100M0 0L100 100M100 0L0 100'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: 100% 100%; display: flex; align-items: center; justify-content: center; }
+    /* 米字格後面一圈暖金光，寫好字時亮一下 */
+    .res-halo { position: absolute; left: 50%; top: 68px; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: 50%; z-index: -1; opacity: 0.6; pointer-events: none;
+        background: radial-gradient(closest-side, rgba(255, 222, 150, 0.95), rgba(255, 222, 150, 0.3) 62%, rgba(255, 222, 150, 0)); }
+    #res-char { font-size: 96px; font-weight: 600; line-height: 1; color: var(--ink); }
+    .res-arrow { width: 1px; height: 26px; margin: 0.55rem auto 0.4rem; background: linear-gradient(180deg, rgba(184, 145, 63, 0), var(--gold)); position: relative; }
+    .res-arrow::after { content: ""; position: absolute; left: -5px; bottom: -2px; border-left: 5.5px solid transparent; border-right: 5.5px solid transparent; border-top: 7px solid var(--gold); }
+    /* 拆出來的部件：一格一格小方塊，中間用「＋」連起來 */
+    .parts { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 0.35rem 0.25rem; }
+    .part { display: flex; flex-direction: column; align-items: center; min-width: 58px; }
+    .part b { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; font-size: 38px; font-weight: 600; line-height: 1; color: var(--ink); background: var(--card); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow-sm); }
+    .part small { margin-top: 0.25rem; font-size: 0.72rem; letter-spacing: 0.04em; color: var(--ink-3); white-space: nowrap; }
+    .plus { align-self: flex-start; height: 58px; display: flex; align-items: center; font-size: 1.1rem; color: var(--gold-2); padding: 0 0.1rem; }
+    /* 「＋」和後面的部件綁在一起，換行時新的一行從「＋」開始，不會有一個「＋」掛在行尾 */
+    .pitem { display: flex; align-items: flex-start; gap: 0.25rem; }
+    /* 部件多（四個以上，例如「贏」）時方塊小一號，手機上盡量排在同一行 */
+    .parts.many { gap: 0.35rem 0.15rem; }
+    .parts.many .pitem { gap: 0.15rem; }
+    .parts.many .part { min-width: 46px; }
+    .parts.many .part b { width: 46px; height: 46px; font-size: 30px; border-radius: 9px; }
+    .parts.many .plus { height: 46px; font-size: 0.95rem; padding: 0; }
+    .res-struct { display: flex; align-items: center; justify-content: center; gap: 0.7em; margin: 0.9rem 0 0.3rem; font-size: var(--fs-sm); letter-spacing: 0.2em; color: var(--brown); }
+    .res-struct::before, .res-struct::after { content: ''; flex: 0 1 46px; height: 1px; background: linear-gradient(90deg, rgba(184, 145, 63, 0), var(--gold)); }
+    .res-struct::after { background: linear-gradient(90deg, var(--gold), rgba(184, 145, 63, 0)); }
+    .res-sub { font-size: var(--fs-sm); line-height: 1.8; color: var(--ink-2); }
+    .res-sub b { font-weight: 600; color: var(--brown); }
+    .res-note { font-size: var(--fs-sm); line-height: 1.8; color: var(--ink-2); margin-top: 0.2rem; }
+    .res-time { margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px dashed var(--line-2); font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-3); }
+
+    /* ===== AI 測字（和首頁 AI 解籤同款） ===== */
+    .sec-title { display: flex; align-items: center; justify-content: center; gap: 0.8em; font-size: var(--fs-lg); font-weight: 600; letter-spacing: 0.22em; color: var(--brown); margin-bottom: 0.5rem; }
+    .sec-title span { margin-right: -0.22em; }
+    .sec-title::before, .sec-title::after { content: ''; flex: 0 1 58px; height: 1px; background: linear-gradient(90deg, rgba(184, 145, 63, 0), var(--gold)); }
+    .sec-title::after { background: linear-gradient(90deg, var(--gold), rgba(184, 145, 63, 0)); }
+    .sec-hint { font-size: var(--fs-sm); line-height: 1.7; color: var(--ink-3); margin-bottom: 1rem; }
+    #ai-section { margin-top: 2rem; }
+    #ai-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }
+    .ai-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 56px; padding: 8px 4px; font-family: inherit; font-size: min(1rem, 4vw); font-weight: 600; color: var(--brown); background-color: var(--card); border: 1px solid var(--line-2); border-radius: 12px; text-decoration: none; white-space: nowrap; box-shadow: var(--shadow-sm); transition: all 0.25s ease; }
+    .ai-link small { font-size: 0.7rem; font-weight: 400; letter-spacing: 0.04em; color: var(--ink-3); }
+    .ai-link:hover, .ai-link:active { background-color: var(--accent); border-color: var(--accent); color: #fff; }
+    .ai-link:hover small, .ai-link:active small { color: rgba(255, 255, 255, 0.85); }
+    @media (max-width: 340px) { #ai-buttons { grid-template-columns: repeat(2, 1fr); } }
+    #ai-note { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.7; margin-top: 0.8rem; }
+    #ai-copied { color: var(--ink-3); font-size: var(--fs-xs); margin-top: 0.3rem; min-height: 1.2em; }
+
+    /* 存到我的籤本（和首頁同款） */
+    #save-box { margin-top: 1.4rem; padding: 1rem 0.9rem 0.8rem; background: var(--card); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--shadow-sm); text-align: left; }
+    .save-title { font-size: var(--fs-md); font-weight: 600; color: var(--brown); text-align: center; letter-spacing: 0.08em; }
+    .save-hint { font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-3); margin: 0.3rem 0 0.6rem; }
+    #save-note { width: 100%; min-height: 6.5em; padding: 0.6rem 0.7rem; font-family: inherit; font-size: var(--fs-sm); line-height: 1.7; color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+    #save-note:focus { outline: none; border-color: var(--gold); }
+    .save-actions { display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 0.45rem; margin-top: 0.6rem; }
+    .save-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px 8px; font-family: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--brown); background: var(--card); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+    .save-btn.primary { color: #fff8ea; background: var(--cinnabar); border-color: var(--cinnabar); }
+    .save-btn:active { filter: brightness(0.95); }
+    #save-msg { font-size: var(--fs-xs); color: var(--cinnabar); text-align: center; min-height: 1.4em; margin-top: 0.4rem; }
+    #open-book { display: block; margin: 0.7rem auto 0; padding: 4px 12px; font-family: inherit; font-size: var(--fs-sm); color: var(--gold-2); background: none; border: 0; border-bottom: 1px dashed var(--gold); cursor: pointer; letter-spacing: 0.1em; }
+    #open-book[hidden] { display: none; }
+    .lb-dialog { position: fixed; inset: 0; z-index: 900; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(61, 44, 29, 0.45); }
+    .lb-dialog.show { display: flex; }
+    .lb-card { position: relative; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; padding: 1.6rem 1.1rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); text-align: center; }
+    .lb-card h2 { font-size: 1.3rem; font-weight: 600; color: var(--brown); letter-spacing: 0.15em; }
+    .lb-sub { font-size: var(--fs-xs); line-height: 1.7; color: var(--ink-3); margin: 0.4rem 0 0.8rem; }
+    .lb-close { position: absolute; top: 6px; right: 8px; width: 38px; height: 38px; border: 0; background: none; font-size: 1.6rem; color: var(--ink-3); cursor: pointer; }
+    #img-preview { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 0.8rem; }
+    #img-download { width: 100%; }
+    .lb-item { text-align: left; padding: 0.8rem 0.2rem; border-top: 1px solid var(--line); }
+    .lb-item-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+    .lb-item-head b { color: var(--cinnabar); font-size: var(--fs-md); letter-spacing: 0.05em; }
+    .lb-item-head span { font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
+    .lb-poem { font-size: var(--fs-sm); line-height: 1.8; color: var(--ink-2); margin: 0.3rem 0; }
+    .lb-edit textarea { width: 100%; margin-top: 0.4rem; padding: 0.5rem 0.6rem; font-family: inherit; font-size: var(--fs-sm); line-height: 1.7; color: var(--ink); background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; }
+    .lb-item details { font-size: var(--fs-sm); color: var(--ink-2); }
+    .lb-item summary { cursor: pointer; color: var(--gold-2); font-size: var(--fs-xs); padding: 0.2rem 0; }
+    .lb-note { white-space: pre-wrap; line-height: 1.8; margin-top: 0.3rem; padding: 0.6rem; background: var(--paper-2); border-radius: 8px; }
+    .lb-acts { display: flex; gap: 0.4rem; justify-content: flex-end; margin-top: 0.5rem; }
+    .lb-acts .save-btn { min-height: 34px; font-size: var(--fs-xs); padding: 4px 12px; }
+    .lb-empty { color: var(--ink-3); font-size: var(--fs-sm); padding: 1.2rem 0; }
+
+    /* 再測一個字：退為次要的細框按鈕 */
+    #cz-again { margin-top: 1.6rem; font-family: inherit; font-size: var(--fs-md); font-weight: 600; letter-spacing: 0.18em; color: var(--cinnabar); background: transparent; border: 0; border-radius: 999px; padding: 9px 26px 9px calc(26px + 0.18em); box-shadow: inset 0 0 0 1px rgba(176, 67, 58, 0.55); cursor: pointer; }
+    #cz-again:hover { background: rgba(176, 67, 58, 0.06); }
+
+    .more { display: flex; justify-content: center; gap: 0.8rem; margin-top: 2.2rem; }
+    .more a { flex: 1; max-width: 200px; font-size: var(--fs-md); font-weight: 600; color: var(--brown); background-color: var(--card); border: 1px solid var(--gold); padding: 10px; border-radius: 50px; text-decoration: none; white-space: nowrap; box-shadow: var(--shadow-sm); transition: all 0.3s ease; }
+    .more a:hover, .more a:active { background-color: var(--accent); border-color: var(--accent); color: #fff; }
+
+    footer { margin-top: 2.6rem; padding-top: 1.4rem; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-3); }
+    footer > p:first-child { letter-spacing: 0.2em; color: var(--brown); }
+    .footer-disclaimer { font-size: var(--fs-xs); line-height: 1.6; margin-top: 0.3rem; }
+    .footer-links { margin: 0.8rem 0; }
+    .footer-links a { color: var(--ink-3); text-decoration: none; margin: 0 8px; }
+    .footer-links a:hover { color: var(--brown); text-decoration: underline; }
+    .credit { font-size: 0.72rem; line-height: 1.6; color: #9c8a78; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="bg-scene" aria-hidden="true"><div class="bg-art"></div></div>
+
+<div class="container">
+    <div class="top-row"><a class="back" href="./">‹ 回首頁</a></div>
+    <header>
+        <h1><span class="title-wrap"><span class="title-seal" aria-hidden="true"><span>觀瀑</span></span><span class="title-text">測字</span></span></h1>
+        <p class="lead">心中默念所問之事，<span class="nb">隨意寫下一個字。</span></p>
+        <div id="date-display"></div>
+        <div id="bazi-display"></div>
+    </header>
+
+    <main>
+        <!-- 第一步：選問事類別；第二步：在米字格裡寫一個字 -->
+        <section id="ask" class="cz-card" aria-label="測字">
+            <p class="step"><i>一</i>想問哪方面？</p>
+            <div class="topics" id="topics" role="radiogroup" aria-label="所問之事"></div>
+
+            <p class="step"><i>二</i>寫下一個字</p>
+            <div class="grid-box">
+                <input id="cz-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="字" aria-label="寫一個中文字">
+            </div>
+            <p class="grid-hint">不用多想，<span class="nb">第一個浮現在心裡的字就好；</span><span class="nb">手寫、注音、倉頡都可以。</span></p>
+
+            <label class="q-label" for="cz-question">想問的事 <small>（可不填，寫得越具體越好）</small></label>
+            <textarea id="cz-question" rows="2" maxlength="120" placeholder="例如：手上的投資能不能由虧轉盈？"></textarea>
+
+            <button type="button" id="cz-go" class="primary-btn">誠心測字</button>
+            <p id="cz-msg" aria-live="polite"></p>
+        </section>
+
+        <!-- 測字結果：字拆開成部件，下面是 AI 測字與存檔 -->
+        <section id="result" hidden aria-live="polite">
+            <div class="cz-card">
+                <p class="res-topic" id="res-topic"></p>
+                <p class="res-q" id="res-q" hidden></p>
+                <div class="res-stage">
+                    <div class="res-halo" id="res-halo" aria-hidden="true"></div>
+                    <div class="res-grid" id="res-grid"><span id="res-char"></span></div>
+                    <div class="res-arrow" id="res-arrow" aria-hidden="true"></div>
+                    <div class="parts" id="res-parts"></div>
+                    <p class="res-struct" id="res-struct"></p>
+                    <p class="res-sub" id="res-sub"></p>
+                    <p class="res-note" id="res-note" hidden></p>
+                </div>
+                <p class="res-time" id="res-time"></p>
+            </div>
+
+            <div id="ai-section">
+                <h2 class="sec-title"><span>AI 白話測字</span></h2>
+                <p class="sec-hint">想知道這個字怎麼解？<span class="nb">點下方按鈕，AI 會依傳統測字法為您解析：</span></p>
+                <div id="ai-buttons">
+                    <a id="google-ai-link" class="ai-link" href="#" target="_blank" rel="noopener" aria-label="Google AI 測字">Google AI<small>免登入</small></a>
+                    <a id="chatgpt-link" class="ai-link" href="#" target="_blank" rel="noopener" aria-label="ChatGPT 測字">ChatGPT<small>免登入</small></a>
+                    <a id="perplexity-link" class="ai-link" href="#" target="_blank" rel="noopener" aria-label="Perplexity 測字">Perplexity<small>免登入</small></a>
+                    <a id="claude-link" class="ai-link" href="#" target="_blank" rel="noopener" aria-label="Claude 測字（需登入）">Claude<small>需登入</small></a>
+                    <a id="deepseek-link" class="ai-link" href="https://chat.deepseek.com/" target="_blank" rel="noopener" aria-label="DeepSeek 測字（需登入、貼上）">DeepSeek<small>需登入・貼上</small></a>
+                    <a id="qwen-link" class="ai-link" href="https://chat.qwen.ai/" target="_blank" rel="noopener" aria-label="通義千問 測字（需貼上）">通義千問<small>需貼上</small></a>
+                </div>
+                <p id="ai-note"><span class="nb">Claude、DeepSeek 需先登入（免費）。</span><span class="nb">標示「貼上」的，打開後在輸入框長按「貼上」即可。</span></p>
+                <p id="ai-copied"></p>
+
+                <!-- 我的籤本：和首頁共用，測字結果也存在這支手機裡 -->
+                <div id="save-box">
+                    <p class="save-title">把 AI 測字存下來</p>
+                    <p class="save-hint">在 AI 網站把解析「複製」後，回到這裡按「貼上」，再按「存到我的籤本」。</p>
+                    <textarea id="save-note" rows="4" placeholder="AI 的解析貼在這裡（不貼也可以，只存這個字）"></textarea>
+                    <div class="save-actions">
+                        <button type="button" id="save-paste" class="save-btn">貼上</button>
+                        <button type="button" id="save-lot" class="save-btn primary">存到我的籤本</button>
+                        <button type="button" id="save-image" class="save-btn">存成圖片</button>
+                    </div>
+                    <p id="save-msg" aria-live="polite"></p>
+                </div>
+                <button type="button" id="open-book" hidden>我的籤本<span id="book-count"></span></button>
+            </div>
+
+            <button type="button" id="cz-again">再測一個字</button>
+        </section>
+
+        <div class="more">
+            <a href="./">誠心抽一籤</a>
+            <a href="lamp.html">點光明球燈</a>
+        </div>
+    </main>
+
+    <footer>
+        <p>僅供參考，心誠則靈</p>
+        <p class="footer-disclaimer">測字與 AI 解析僅供心靈參考，<span class="nb">不能取代醫療、法律、投資等專業意見。</span></p>
+        <div class="footer-links">
+            <a href="about.html">關於我們</a> |
+            <a href="contact.html">聯絡我們</a> |
+            <a href="privacy.html">隱私權政策</a>
+        </div>
+        <p class="credit">拆字部件參考 hfhchan/ids（MIT）與 CJK Decomposition Data（Apache-2.0）</p>
+    </footer>
+</div>
+
+<div id="book-dialog" class="lb-dialog" role="dialog" aria-modal="true" aria-labelledby="book-title">
+    <div class="lb-card">
+        <button type="button" class="lb-close" aria-label="關閉">×</button>
+        <h2 id="book-title">我的籤本</h2>
+        <p class="lb-sub">存在這支手機的瀏覽器裡，換手機或清除瀏覽資料就會不見，重要的請「存成圖片」。</p>
+        <div id="book-list"></div>
+    </div>
+</div>
+<div id="img-dialog" class="lb-dialog" role="dialog" aria-modal="true" aria-label="測字圖片">
+    <div class="lb-card">
+        <button type="button" class="lb-close" aria-label="關閉">×</button>
+        <p class="lb-sub">長按圖片可「儲存圖片」或分享，也可按下方按鈕下載。</p>
+        <img id="img-preview" alt="測字與解析圖片">
+        <a id="img-download" class="save-btn primary" download="測字.png">下載圖片</a>
+    </div>
+</div>
+
+<!-- GSAP 動畫工具（放在網站內）；載入失敗時頁面照常使用，只是沒有拆字動畫 -->
+<script src="vendor/gsap.min.js"></script>
+<script>
+(function () {
+    const $ = id => document.getElementById(id);
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const TOPICS = ['綜合', '事業', '財運', '投資', '感情', '婚姻', '健康', '考試', '官司', '出行', '失物', '家宅'];
+    // 拆字資料的結構代碼（見 cezi/data.txt 第一行）
+    const STRUCT = { a: '左右', A: '左中右', d: '上下', D: '上中下', s: '全包圍', T: '上方包圍', B: '下方包圍', L: '左方包圍', R: '右方包圍',
+        P: '左上包圍', Q: '右上包圍', Z: '左下包圍', Y: '右下包圍', w: '穿插', p: '品字形', q: '田字形', o: '重疊' };
+    // 偏旁的本字：方塊下面標出來，測字時常用本字的意思來解
+    const ROOT = { '氵': '水', '氺': '水', '亻': '人', '扌': '手', '忄': '心', '㣺': '心', '礻': '示', '衤': '衣', '犭': '犬', '灬': '火', '刂': '刀',
+        '艹': '艸', '辶': '辵', '讠': '言', '訁': '言', '纟': '糸', '糹': '糸', '钅': '金', '釒': '金', '饣': '食', '飠': '食', '罒': '网',
+        '耂': '老', '攵': '攴', '冫': '冰', '丬': '爿', '爫': '爪', '⺌': '小', '⺍': '小', '牜': '牛', '𧾷': '足', '⺀': '兩點', '彳': '雙人旁',
+        '宀': '寶蓋', '冖': '禿寶蓋', '疒': '病字旁', '广': '廣字頭', '厂': '廠字頭', '囗': '大口框', '冂': '同字框', '凵': '凶字框',
+        '匚': '匚字框', '勹': '包字頭', '亠': '文字頭', '癶': '登字頭', '廴': '建之旁', '卩': '單耳', '彡': '三撇', '虍': '虎字頭',
+        '⺮': '竹', '覀': '西', '⺶': '羊', '⺷': '羊', '龸': '尚字頭' };
+    function rootOf(p, i, code) {
+        if (p === '阝') return (code === 'a' || code === 'A') && i === 0 ? '阜' : '邑';   // 左耳是阜、右耳是邑
+        return ROOT[p] || '';
+    }
+    function isRadical(p) { return p === '阝' || p in ROOT; }
+
+    // ---- 拆字資料：進頁面就先在背景下載（約 80KB），按「誠心測字」時多半已經好了 ----
+    let dataPromise = null;
+    function loadData() {
+        if (!dataPromise) {
+            dataPromise = fetch('cezi/data.txt')
+                .then(r => r.ok ? r.text() : Promise.reject(new Error(r.status)))
+                .then(text => {
+                    const m = new Map();
+                    text.split('\n').forEach(line => {
+                        if (!line || line[0] === '#') return;
+                        const cs = Array.from(line.trim());
+                        if (cs[1] === '-') m.set(cs[0], { code: '-', parts: [] });          // 獨體字
+                        else if (cs.length >= 4) m.set(cs[0], { code: cs[1], parts: cs.slice(2) });
+                    });
+                    return m;
+                })
+                .catch(() => { dataPromise = null; return null; });
+        }
+        return dataPromise;
+    }
+
+    // ---- 年月日時干支（和首頁同一套算法：年柱以立春換年） ----
+    const toTrad = s => s.replace(/[马龙鸡猪腊闰]/g, c => ({ '马': '馬', '龙': '龍', '鸡': '雞', '猪': '豬', '腊': '臘', '闰': '閏' })[c]);
+    function pillarsAt(d) {
+        if (typeof Lunar === 'undefined') return null;
+        const l = Lunar.fromDate(d);
+        return { year: l.getYearInGanZhiByLiChun(), month: l.getMonthInGanZhi(), day: l.getDayInGanZhi(), hour: l.getTimeInGanZhi(), lunar: l };
+    }
+    function pillarsText(p) { return p ? `${p.year}年 ${p.month}月 ${p.day}日 ${p.hour}時` : ''; }
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function timeText(d) { return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+    function showHeaderDate(d) {
+        const p = pillarsAt(d);
+        if (!p) { $('date-display').textContent = ''; return; }
+        const l = p.lunar;
+        $('date-display').innerHTML = `今天是：${d.getFullYear()}年 ${d.getMonth() + 1}月 ${d.getDate()}日<br>（${toTrad(`農曆 ${l.getYearInGanZhi()}(${l.getYearShengXiao()})年 ${l.getMonthInChinese()}月${l.getDayInChinese()}`)}）`;
+        const cols = { '年': p.year, '月': p.month, '日': p.day, '時': p.hour };
+        $('bazi-display').innerHTML = Object.keys(cols).map(k => `<div class="bazi-column"><div class="bazi-char">${cols[k].charAt(0)}</div><div class="bazi-char">${cols[k].charAt(1)}</div><div class="bazi-label">${k}</div></div>`).join('');
+    }
+
+    // 以測字當下起算：未來三個月的節氣換月（月干支）與未來一個月每天的日干支，讓 AI 推算轉機時直接查表
+    function upcomingGanZhi(now) {
+        if (typeof Lunar === 'undefined') return null;
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+        const oneMonthLater = new Date(start); oneMonthLater.setMonth(start.getMonth() + 1);
+        const threeMonthsLater = new Date(start); threeMonthsLater.setMonth(start.getMonth() + 3);
+        const traditional = { '惊蛰': '驚蟄', '芒种': '芒種' };
+        const makeLabel = () => {
+            let lastYear = start.getFullYear();
+            return d => { const y = d.getFullYear(); const s = (y !== lastYear ? `${y}/` : '') + `${d.getMonth() + 1}/${d.getDate()}`; lastYear = y; return s; };
+        };
+        const dayLabel = makeLabel(), monthLabel = makeLabel();
+        const days = [], months = [];
+        let prev = Lunar.fromDate(start);
+        for (let i = 1; ; i++) {
+            const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, 12);
+            if (d > threeMonthsLater) break;
+            const l = Lunar.fromDate(d);
+            if (d <= oneMonthLater) days.push(dayLabel(d) + l.getDayInGanZhi());
+            if (l.getMonthInGanZhi() !== prev.getMonthInGanZhi()) {
+                const year = l.getYearInGanZhiByLiChun();
+                const newYear = year !== prev.getYearInGanZhiByLiChun() ? `${year}年` : '';
+                const jie = l.getJie();
+                months.push(`${monthLabel(d)}${traditional[jie] || jie}起${newYear}${l.getMonthInGanZhi()}月`);
+            }
+            prev = l;
+        }
+        return { months: months.join('、'), days: days.join(' ') };
+    }
+
+    // ---- 這一次測字的內容（重新整理或從 AI 網站回來時，從手機裡找回來） ----
+    const STATE_KEY = 'ceziState', KEEP_MS = 6 * 3600 * 1000;
+    let state = null;        // { char, topic, question, when, split, subs, atomic, noData }
+    let topic = '綜合';
+    function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(Object.assign({ at: Date.now() }, state))); } catch (e) {} }
+    function readState() {
+        try {
+            const s = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+            return s && s.char && Date.now() - (s.at || 0) < KEEP_MS ? s : null;
+        } catch (e) { return null; }
+    }
+    function clearState() { try { localStorage.removeItem(STATE_KEY); } catch (e) {} }
+
+    const join = (arr, w) => arr.map(p => `「${p}」`).join(w || '＋');
+    function partName(p, i, code) { const r = rootOf(p, i, code); return r && r.length === 1 ? `${p}（${r}）` : p; }
+    function splitSummary(s) {
+        if (s.split) return s.split.parts.map((p, i) => partName(p, i, s.split.code)).join('＋') + `（${STRUCT[s.split.code] || ''}結構）`;
+        return s.atomic ? '獨體字' : '';
+    }
+    function summaryLines(s) {
+        const lines = [`所問：${s.topic === '綜合' ? '綜合運勢' : s.topic}`];
+        if (s.question) lines.push(`想問：${s.question}`);
+        const sp = splitSummary(s);
+        if (sp) lines.push(`拆字：${sp}`);
+        return lines;
+    }
+
+    // 我的籤本（lotbook.js）從這裡拿測字頁要存的內容
+    window.LotBookSource = {
+        key: 'ceziDraw',
+        need: '請先寫一個字，按「誠心測字」',
+        word: '解析',
+        thing: '這個字',
+        has: () => !!state,
+        entry: () => ({
+            kind: 'cezi',
+            char: state.char,
+            title: `測字「${state.char}」`,
+            poem: summaryLines(state).join('\n'),
+            pillars: pillarsText(pillarsAt(new Date(state.when)))
+        })
+    };
+
+    // ---- 交給 AI 的完整提問 ----
+    function splitLineForAI(s) {
+        if (s.split) {
+            let t = `字形參考：「${s.char}」是${STRUCT[s.split.code] || ''}結構，可拆為${s.split.parts.map((p, i) => `「${partName(p, i, s.split.code)}」`).join('＋')}`;
+            const subs = (s.subs || []).map(x => `「${x.part}」可再拆為${join(x.parts)}`);
+            if (subs.length) t += `；其中${subs.join('，')}`;
+            return t + '。（拆法僅供參考，若有更傳統、更貼切的拆法也可採用）';
+        }
+        if (s.atomic) return `字形參考：「${s.char}」是獨體字，請從增減筆畫、字形聯想、諧音與字義來測。`;
+        return `字形參考：請先依傳統字形為「${s.char}」拆字，再依下列方法解析。`;
+    }
+    function buildPrompt() {
+        const s = state, when = new Date(s.when), p = pillarsAt(when), up = upcomingGanZhi(when);
+        return [
+            '請以傳統測字（拆字）師的角度，用繁體中文為我測這個字：',
+            `所測之字：「${s.char}」`,
+            `所問之事：${s.topic === '綜合' ? '綜合運勢' : s.topic}` + (s.question ? `（我想問：${s.question}）` : ''),
+            p ? `測字時間：${when.getFullYear()}年 ${when.getMonth() + 1}月 ${when.getDate()}日 ${pad(when.getHours())}:${pad(when.getMinutes())}（${p.year}年 ${p.month}月 ${p.day}日 ${p.hour}時）` : '',
+            splitLineForAI(s),
+            '請依傳統測字法，結合所問之事來解：',
+            '1. 拆字：說明各部件的字義與象徵，和所問之事的關係',
+            '2. 增減筆畫、部件移位或與其他字相合：會變成什麼字，透露什麼吉凶',
+            '3. 字音諧音與字義聯想',
+            '4. 看字中部件的五行，與測字時間四柱的天干地支五行互相參照（生剋合沖），說明時機是有利還是需要謹慎',
+            '5. 綜合以上，直接回答所問之事的吉凶與發展',
+            '6. 給我具體可行的建議',
+            '7. 推算轉機的時間點：以測字當下的年月日時為準，應期較短，請以一個月內或三個月內為主。一個月內的請具體到哪幾天（附日干支），一到三個月的請具體到哪個節氣之後、哪個月（附月干支），並說明推算理由；若三個月內轉機不明顯，請直說並指出其中相對較好的時間點；若已是好時機，也請說明大約持續到何時',
+            up ? '日期干支請直接對照下表，不要自行換算：' : '',
+            up ? `未來三個月節氣換月：${up.months}` : '',
+            up ? `未來一個月日干支：${up.days}` : ''
+        ].filter(Boolean).join('\n');
+    }
+    function updateAILinks() {
+        const s = state, p = pillarsAt(new Date(s.when));
+        // Google：送簡短查詢，不放指令句，避免跳出「要繼續搜尋嗎？」確認視窗
+        const parts = s.split ? ' 拆字 ' + s.split.parts.join('＋') : (s.atomic ? ' 獨體字' : ' 拆字');
+        const q = s.question ? ' ' + s.question.slice(0, 30) : '';
+        const timePart = p ? ` 測字時間 ${p.year}年${p.month}月${p.day}日${p.hour}時` : '';
+        const query = `測字「${s.char}」 問${s.topic === '綜合' ? '綜合運勢' : s.topic}${q}${timePart}${parts} 增減筆畫 諧音 字義 干支五行 白話解析 推算一個月內或三個月內何時轉機`;
+        $('google-ai-link').href = `https://www.google.com/search?udm=50&q=${encodeURIComponent(query)}`;
+        const full = encodeURIComponent(buildPrompt());
+        $('chatgpt-link').href = `https://chatgpt.com/?q=${full}`;
+        $('perplexity-link').href = `https://www.perplexity.ai/search?q=${full}`;
+        $('claude-link').href = `https://claude.ai/new?q=${full}`;
+        $('ai-copied').textContent = '';
+    }
+    // 點按鈕時同時複製提問，萬一 AI 網站沒自動帶入，可直接貼上
+    function copyPrompt() {
+        if (!state || !navigator.clipboard || !navigator.clipboard.writeText) return;
+        navigator.clipboard.writeText(buildPrompt())
+            .then(() => { $('ai-copied').textContent = '已複製測字內容，若 AI 網站沒有自動帶入，可直接貼上。'; })
+            .catch(() => {});
+    }
+
+    // ---- 畫出結果 ----
+    function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+    function renderResult() {
+        const s = state;
+        $('res-topic').innerHTML = `所問：<b>${esc(s.topic === '綜合' ? '綜合運勢' : s.topic)}</b>`;
+        $('res-q').hidden = !s.question;
+        $('res-q').textContent = s.question ? `「${s.question}」` : '';
+        $('res-char').textContent = s.char;
+        const partsEl = $('res-parts');
+        if (s.split) {
+            partsEl.classList.toggle('many', s.split.parts.length >= 4);
+            partsEl.innerHTML = s.split.parts.map((p, i) => {
+                const r = rootOf(p, i, s.split.code);
+                return `<span class="pitem">${i ? '<span class="plus" aria-hidden="true">＋</span>' : ''}<span class="part"><b>${esc(p)}</b>${r ? `<small>${esc(r)}</small>` : ''}</span></span>`;
+            }).join('');
+            $('res-struct').textContent = `${STRUCT[s.split.code] || ''}結構`;
+            $('res-sub').innerHTML = (s.subs || []).map(x => `<b>${esc(x.part)}</b>＝${x.parts.map(esc).join('＋')}`).join('　');
+            $('res-note').hidden = true;
+        } else {
+            partsEl.innerHTML = '';
+            $('res-struct').textContent = s.atomic ? '獨體字' : '';
+            $('res-sub').innerHTML = '';
+            $('res-note').hidden = false;
+            $('res-note').textContent = s.atomic ? '這個字不再細拆，測字時會從增減筆畫、字形、諧音與字義來看。'
+                : s.noData ? '拆字資料暫時沒有載入，AI 仍可為您拆字解析。'
+                : '這個字的結構比較特別，就交給 AI 來拆字解析。';
+        }
+        $('res-arrow').hidden = !s.split;
+        const when = new Date(s.when), p = pillarsAt(when);
+        $('res-time').innerHTML = `測字時間：${timeText(when)}` + (p ? `<br>（${pillarsText(p)}）` : '');
+        updateAILinks();
+    }
+
+    function revealAnimation() {
+        if (!window.gsap || reduceMotion) return;
+        const grid = $('res-grid'), tiles = Array.from(document.querySelectorAll('#res-parts .part'));
+        // 先量好部件與大字的位置（還沒開始動之前），部件才會從大字的正中央飛出來
+        const g = grid.getBoundingClientRect();
+        const cx = g.left + g.width / 2, cy = g.top + g.height / 2;
+        const off = tiles.map(t => { const r = t.getBoundingClientRect(); return { x: cx - (r.left + r.width / 2), y: cy - (r.top + r.height / 2) }; });
+        const tl = gsap.timeline();
+        tl.from(grid, { scale: 0.86, opacity: 0, duration: 0.4, ease: 'power2.out', clearProps: 'transform,opacity' }, 0)
+          .from('#res-char', { opacity: 0, scale: 1.3, filter: 'blur(10px)', duration: 0.8, ease: 'power2.out', clearProps: 'filter,transform,opacity' }, 0.15)
+          .fromTo('#res-halo', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1.15, duration: 0.6, ease: 'power2.out' }, 0.15)
+          .to('#res-halo', { opacity: 0.6, scale: 1, duration: 1.1, ease: 'sine.inOut', clearProps: 'transform,opacity' }, 0.75)
+          .addLabel('split', 0.8);
+        if (tiles.length) {
+            tl.from('#res-arrow', { opacity: 0, scaleY: 0, transformOrigin: 'top', duration: 0.25 }, 'split')
+              .from(tiles, { x: i => off[i].x, y: i => off[i].y, scale: 0.35, opacity: 0, duration: 0.7, ease: 'back.out(1.3)', stagger: 0.12, clearProps: 'transform,opacity' }, 'split+=0.1')
+              .from('#res-parts .plus', { opacity: 0, duration: 0.25, clearProps: 'opacity' }, '>-0.3');
+        }
+        const rest = ['#res-struct', '#res-sub', '#res-note', '#res-time'].map(sel => document.querySelector(sel)).filter(el => el && !el.hidden && el.textContent);
+        if (rest.length) tl.from(rest, { opacity: 0, y: 8, duration: 0.4, stagger: 0.08, clearProps: 'opacity,transform' }, tiles.length ? '>-0.2' : 'split');
+        tl.from('#ai-section .ai-link', { opacity: 0, y: 12, scale: 0.94, duration: 0.4, ease: 'back.out(1.6)', stagger: 0.05, clearProps: 'opacity,transform' }, '>-0.2');
+    }
+
+    function showResult(animate) {
+        $('ask').hidden = true;
+        $('result').hidden = false;
+        renderResult();
+        window.scrollTo({ top: Math.max(0, $('result').getBoundingClientRect().top + window.scrollY - 12), behavior: animate && !reduceMotion ? 'smooth' : 'auto' });
+        if (animate) revealAnimation();
+    }
+
+    // ---- 輸入：只留一個中文字（打字途中不動它，選好字之後才整理） ----
+    const input = $('cz-input');
+    let composing = false;
+    function lastHan(v) { const m = String(v).match(/\p{Script=Han}/gu); return m ? m[m.length - 1] : ''; }
+    function tidy() {
+        const h = lastHan(input.value);
+        if (h && input.value !== h) input.value = h;
+        if (h) $('cz-msg').textContent = '';
+    }
+    input.addEventListener('compositionstart', () => { composing = true; });
+    input.addEventListener('compositionend', () => { composing = false; setTimeout(tidy, 0); });
+    input.addEventListener('input', e => { if (!composing && !e.isComposing) tidy(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !composing) { e.preventDefault(); go(); } });
+
+    async function go() {
+        const ch = lastHan(input.value);
+        if (!ch) { $('cz-msg').textContent = '請先在格子裡寫一個中文字'; input.focus(); return; }
+        input.value = ch;
+        input.blur();
+        const btn = $('cz-go');
+        btn.disabled = true; btn.textContent = '測字中…';
+        const data = await loadData();
+        const now = new Date();
+        const found = data ? (data.get(ch) || null) : null;
+        const atomic = !!found && found.code === '-';
+        const split = found && !atomic ? found : null;
+        // 部件本身若也是合體字，再往下拆一層（偏旁不拆）
+        const canSplit = p => { const e = data && data.get(p); return e && e.code !== '-'; };
+        const subs = split ? split.parts.filter((p, i, a) => !isRadical(p) && a.indexOf(p) === i && canSplit(p)).map(p => ({ part: p, parts: data.get(p).parts })) : [];
+        state = { char: ch, topic, question: $('cz-question').value.trim().slice(0, 120), when: now.getTime(), split, subs, atomic, noData: !data };
+        saveState();
+        showHeaderDate(now);
+        btn.disabled = false; btn.textContent = '誠心測字';
+        showResult(true);
+        if (window.LotBook) LotBook.onLotShown(true, now);
+    }
+
+    function again() {
+        state = null;
+        clearState();
+        $('result').hidden = true;
+        $('ask').hidden = false;
+        input.value = '';
+        $('cz-question').value = '';
+        $('cz-msg').textContent = '';
+        showHeaderDate(new Date());
+        window.scrollTo({ top: Math.max(0, $('ask').getBoundingClientRect().top + window.scrollY - 12), behavior: reduceMotion ? 'auto' : 'smooth' });
+        setTimeout(() => input.focus(), 350);
+    }
+
+    // ---- 問事類別 ----
+    function renderTopics() {
+        const box = $('topics');
+        box.innerHTML = TOPICS.map(t => `<button type="button" class="topic" role="radio" aria-checked="${t === topic}" data-t="${t}">${t}</button>`).join('');
+        box.addEventListener('click', e => {
+            const b = e.target.closest('.topic');
+            if (!b) return;
+            topic = b.dataset.t;
+            box.querySelectorAll('.topic').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // 從 AI 網站回來、手機把這頁重新載入時，把剛才測的字找回來
+        const saved = readState();
+        if (saved && TOPICS.includes(saved.topic)) topic = saved.topic;
+        renderTopics();
+        showHeaderDate(new Date());
+        $('cz-go').addEventListener('click', go);
+        $('cz-again').addEventListener('click', again);
+        document.querySelectorAll('#ai-buttons .ai-link').forEach(a => a.addEventListener('click', copyPrompt));
+        if (saved) {
+            state = saved;
+            showResult(false);
+            if (window.LotBook) LotBook.onLotShown(false, new Date(saved.when));
+        }
+        loadData();
+    });
+})();
+</script>
+<script src="lotbook.js"></script>
+</body>
+</html>
