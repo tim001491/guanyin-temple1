@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap">
     <!-- 農曆／干支：defer 讓它不擋住畫面先顯示（頁面程式在 DOMContentLoaded 之後才用到） -->
     <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.8/lunar.min.js" defer></script>
+    <link rel="preload" href="fonts/lot-kai.woff2" as="font" type="font/woff2" crossorigin>
     
     <style>
         /* ===== 全站色彩與字級：改顏色或字大小，只要改這裡 ===== */
@@ -111,6 +112,10 @@
         @keyframes cloud-b { from { transform: translateX(12%); } to { transform: translateX(-12%); } }
         @keyframes cloud-glow { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.95; } }
         @media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
+
+        /* shader 版背景（bg-shader.js）啟用後，蓋住上面的 CSS 水絲與雲，並停掉它們省電 */
+        .bg-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+        .bg-art.gl > i { display: none; }
 
         body { background: transparent; }
         @media (min-width: 760px) { body { background: transparent; } }
@@ -430,6 +435,36 @@
 
         #poem-card.revealed { animation: qt-reveal 0.7s ease; }
         #poem-content .pl { display: inline-block; }
+        /* --- 聲音開關 --- */
+        #sound-toggle { position: absolute; top: 6px; right: 0; z-index: 3; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(184, 145, 63, 0.45); background: rgba(255, 252, 244, 0.82); color: var(--brown); cursor: pointer; box-shadow: 0 2px 8px rgba(104, 74, 38, 0.14); }
+        #sound-toggle svg { width: 21px; height: 21px; }
+        #sound-toggle[aria-pressed="false"] { color: #a99a8b; }
+        /* --- 籤紙水墨底圖與落款 --- */
+        #poem-card { position: relative; }
+        .lot-ink, .lot-seal { display: none; }
+        #poem-card:not(.welcome) .lot-ink { display: block; position: absolute; left: 9px; right: 9px; bottom: 9px; width: calc(100% - 18px); height: auto; border-radius: 0 0 8px 8px; opacity: 0.94; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 12%); mask-image: linear-gradient(transparent, #000 12%); }
+        #poem-card:not(.welcome) { width: min(100%, 256px); min-height: 0; margin-left: auto; margin-right: auto; padding: 1.45rem 0.75rem 6.3rem; }
+        #poem-card:not(.welcome) > #poem-title, #poem-card:not(.welcome) > #poem-content { z-index: 1; position: relative; }
+        #poem-card.sealed:not(.welcome) .lot-seal { display: grid; place-items: center; position: absolute; right: 15px; top: 16px; width: 23px; height: 32px; border-radius: 4px; background: #b0382e; color: #fff6e6; font-weight: 600; font-size: 0.67rem; line-height: 1.12; box-shadow: inset 0 0 0 2px #b0382e, inset 0 0 0 3px rgba(255, 246, 230, 0.75); transform: rotate(-3deg); opacity: 0.92; }
+        .lot-seal span { width: 1em; text-align: center; overflow-wrap: anywhere; }
+        #poem-card.seal-in .lot-seal { animation: seal-in 0.42s cubic-bezier(0.3, 0, 0.3, 1) both; }
+        @keyframes seal-in { 0% { opacity: 0; transform: rotate(-3deg) scale(1.7); } 55% { opacity: 1; transform: rotate(-3deg) scale(0.94); } 100% { opacity: 0.92; transform: rotate(-3deg) scale(1); } }
+        /* --- 籤詩：正楷毛筆字，金箔色、有亮暗，配紅紙，深紅細邊讓金字浮出來 --- */
+        @font-face { font-family: 'LotKai'; src: url('fonts/lot-kai.woff2') format('woff2'); font-display: swap; }
+        #poem-card:not(.welcome) #poem-title, #poem-card:not(.welcome) #poem-content { font-family: 'LotKai', 'Noto Serif TC', serif; font-weight: 400; filter: url(#ink-edge); }
+        #poem-card:not(.welcome) #poem-title { font-size: 1.28rem; letter-spacing: 0.01em; word-spacing: -0.35em; margin-bottom: 0.55rem; padding-bottom: 0.45rem; }
+        #poem-card:not(.welcome) #poem-content { font-size: 1.42rem; line-height: 1.6; letter-spacing: 0.08em; color: #f5b40a; filter: url(#gold-edge); }
+        #poem-content .pl { padding: 0 0.12em; -webkit-text-fill-color: transparent; background: linear-gradient(100deg, rgba(255, 244, 170, 0) 0 12%, rgba(255, 244, 170, 0.75) 22%, rgba(255, 244, 170, 0) 34% 58%, rgba(255, 244, 170, 0.7) 70%, rgba(255, 244, 170, 0) 82%), linear-gradient(180deg, #ffe27a 16%, #ffd84a 44%, #ffcb2b 64%, #ffbe1c 86%); -webkit-background-clip: text; background-clip: text; }
+        .ink-def { position: absolute; width: 0; height: 0; }
+        /* --- 紅紙金字：像廟裡的紅底金字匾額 --- */
+        #poem-card:not(.welcome) { background: radial-gradient(120% 85% at 50% 30%, #d8342a 0%, #c9261f 48%, #b31b17 100%); border-color: #d9a83c; box-shadow: var(--shadow), inset 0 0 0 7px #c02019, inset 0 0 0 8.5px #f0c04a, inset 0 0 0 11px rgba(160, 20, 16, 0.55), inset 0 0 0 11.7px rgba(255, 212, 110, 0.55); }
+        #poem-card:not(.welcome) #poem-title { color: #ffd75a; }
+        #poem-card:not(.welcome) #poem-title::after { background: linear-gradient(90deg, rgba(255, 215, 100, 0), #ffd75a, rgba(255, 215, 100, 0)); }
+        #poem-card.sealed:not(.welcome) .lot-seal { background: #f7c843; color: #b01c17; box-shadow: inset 0 0 0 2px #f7c843, inset 0 0 0 3px rgba(176, 28, 23, 0.7); }
+        /* --- 聖筊：金光往外散開一次 --- */
+        .jiao-cell.ok::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: sheng-glow 1.5s ease-out both; }
+        @keyframes sheng-glow { 0% { box-shadow: 0 0 0 0 rgba(236, 190, 92, 0.95), 0 0 0 0 rgba(255, 224, 150, 0.9), inset 0 0 0 rgba(255, 220, 140, 0); } 35% { box-shadow: 0 0 0 4px rgba(236, 190, 92, 0.65), 0 0 30px 12px rgba(255, 214, 120, 0.75), inset 0 0 22px rgba(255, 220, 140, 0.8); } 100% { box-shadow: 0 0 0 14px rgba(236, 190, 92, 0), 0 0 44px 22px rgba(255, 214, 120, 0), inset 0 0 0 rgba(255, 220, 140, 0); } }
+        @media (prefers-reduced-motion: reduce) { .jiao-cell.ok::after, #poem-card.seal-in .lot-seal { animation: none; } }
         @keyframes qt-reveal { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
         .footer-disclaimer { font-size: var(--fs-xs); line-height: 1.6; color: var(--ink-3); margin-top: 0.3rem; }
     </style>
@@ -543,6 +578,20 @@
                         <div class="wheel-marker"></div>
                     </div>
                 </div>
+                <svg class="ink-def" aria-hidden="true"><filter id="ink-edge" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+                    <feMorphology in="SourceGraphic" operator="dilate" radius="0.35" result="w"/>
+                    <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="4" result="n"/>
+                    <feDisplacementMap in="w" in2="n" scale="0.7" xChannelSelector="R" yChannelSelector="G" result="t"/>
+                    <feGaussianBlur in="t" stdDeviation="1.6" result="b"/><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .34 0" result="halo"/>
+                    <feMerge><feMergeNode in="halo"/><feMergeNode in="t"/></feMerge></filter>
+                    <filter id="gold-edge" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+                    <feMorphology in="SourceGraphic" operator="dilate" radius="0.3" result="w"/>
+                    <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="4" result="n"/>
+                    <feDisplacementMap in="w" in2="n" scale="0.6" xChannelSelector="R" yChannelSelector="G" result="t"/>
+                    <feMorphology in="t" operator="dilate" radius="0.5" result="e"/>
+                    <feColorMatrix in="e" type="matrix" values="0 0 0 0 .40  0 0 0 0 .03  0 0 0 0 .02  0 0 0 .6 0" result="edge"/>
+                    <feGaussianBlur in="t" stdDeviation="2.2" result="b"/><feColorMatrix in="b" type="matrix" values="0 0 0 0 1  0 0 0 0 .70  0 0 0 0 .2  0 0 0 .3 0" result="glow"/>
+                    <feMerge><feMergeNode in="glow"/><feMergeNode in="edge"/><feMergeNode in="t"/></feMerge></filter></svg>
                 <h2 id="poem-title"></h2>
                 <p id="poem-content"></p>
             </div>
@@ -645,6 +694,7 @@
 
     <!-- GSAP 動畫工具（放在網站內，不依賴外部 CDN）；載入失敗時頁面照常使用原本的動畫 -->
     <script src="vendor/gsap.min.js"></script>
+    <script src="temple-fx.js"></script>
 
     <div id="book-dialog" class="lb-dialog" role="dialog" aria-modal="true" aria-labelledby="book-title">
         <div class="lb-card">
@@ -861,6 +911,11 @@
         const nearestSlot = p => FRONT + Math.round((p - FRONT) / STEP) * STEP;          // 讓某支籤剛好停在正前方的角度
         const frontIndex = () => ((Math.round((phase - FRONT) / STEP) % STICK_N) + STICK_N) % STICK_N;
 
+        // 轉過一支籤就輕輕「喀」一聲
+        const FX = window.TempleFX;
+        let tickIdx = 0;
+        function tickWheel() { const i = frontIndex(); if (i !== tickIdx) { tickIdx = i; if (FX) FX.tick(); } }
+
         function stopGlide() { cancelAnimationFrame(glideRaf); glide = null; }
         // 從目前角度滑到 target，開始時快、最後慢慢停下（ease-out）
         function glideTo(target, duration, onDone) {
@@ -871,6 +926,7 @@
                 const p = Math.min(1, (now - glide.start) / glide.duration);
                 phase = glide.from + (glide.to - glide.from) * (1 - Math.pow(1 - p, 3));
                 renderWheel();
+                tickWheel();
                 if (p < 1) { glideRaf = requestAnimationFrame(tick); return; }
                 const done = glide.onDone;
                 glide = null;
@@ -974,6 +1030,7 @@
             drag.samples.push({ t: e.timeStamp, x: e.clientX });
             if (drag.samples.length > 8) drag.samples.shift();
             renderWheel();
+            tickWheel();
         });
         function endDrag(e) {
             if (!drag || e.pointerId !== drag.id) return;
@@ -1089,6 +1146,7 @@
                 a.classList.toggle('flat', flats[0]);
                 b.classList.toggle('flat', flats[1]);
             }, null, tLand - 0.03);
+            tl.call(() => { if (FX) FX.play('jiao', { rate: randomBetween(0.95, 1.06) }); }, null, tLand);
             return tl.then ? tl.then() : new Promise(res => tl.eventCallback('onComplete', res));
         }
 
@@ -1156,6 +1214,7 @@
 
             if (result === 'sheng') {
                 cell.classList.add('ok');
+                if (FX) FX.play('sheng', { rate: [1, 1.125, 1.25][n] });
                 if (n === 2) { revealLot(); return; }
                 activateJiao(n + 1);
                 setStatus(`<b>聖筊</b>（${info.desc}）<br>請點「${JIAO_NAMES[n + 1]}」繼續擲筊`);
@@ -1185,8 +1244,9 @@
             drawUI.classList.remove('fade-out');
             poemCard.classList.remove('revealed');
             void poemCard.offsetWidth;
+            if (FX) FX.reveal(poemCard);
             if (window.gsap && !reduceMotion) revealPoemGsap();
-            else poemCard.classList.add('revealed');
+            else { splitPoemLines(); poemCard.classList.add('revealed'); }
             poemCard.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
             drawButton.disabled = false;
             drawButton.textContent = '誠心抽一籤';
@@ -1194,17 +1254,25 @@
             showAILinks(true);
         }
 
-        // 籤詩一句一句浮現，像慢慢寫出來
-        function revealPoemGsap() {
-            const html = poemContentEl.innerHTML;
+        // 籤詩拆成一句一行，才能逐句上墨
+        function splitPoemLines() {
             if (!poemContentEl.querySelector('.pl')) {
-                poemContentEl.innerHTML = html.split(/<br\s*\/?>/i).map(l => l.trim() ? `<span class="pl">${l}</span>` : '').join('<br>');
+                poemContentEl.innerHTML = poemContentEl.innerHTML.split(/<br\s*\/?>/i).map(l => l.trim() ? `<span class="pl">${l}</span>` : '').join('<br>');
             }
-            const lines = poemContentEl.querySelectorAll('.pl');
-            gsap.timeline()
-                .from(poemCard, { opacity: 0, y: 14, scale: 0.98, duration: 0.6, ease: 'power2.out', clearProps: 'opacity,transform' })
-                .from(poemTitleEl, { opacity: 0, y: 8, duration: 0.5, ease: 'power2.out', clearProps: 'opacity,transform' }, 0.15)
-                .from(lines, { opacity: 0, y: 10, filter: 'blur(4px)', duration: 0.7, ease: 'power2.out', stagger: 0.32, clearProps: 'opacity,transform,filter' }, 0.45);
+            return [...poemContentEl.querySelectorAll('.pl')];
+        }
+        // 籤詩一句一句由左到右寫出來，像毛筆沾墨慢慢寫
+        function revealPoemGsap() {
+            const lines = splitPoemLines();
+            const wipe = (el, p) => { const m = `linear-gradient(97deg, #000 ${p * 125 - 25}%, transparent ${p * 125}%)`; el.style.webkitMaskImage = m; el.style.maskImage = m; };
+            const clear = el => { el.style.webkitMaskImage = ''; el.style.maskImage = ''; };
+            const tl = gsap.timeline()
+                .from(poemCard, { opacity: 0, y: 14, scale: 0.98, duration: 0.6, ease: 'power2.out', clearProps: 'opacity,transform' });
+            [poemTitleEl, ...lines].forEach((el, i) => {
+                const o = { p: 0 };
+                wipe(el, 0);
+                tl.to(o, { p: 1, duration: i ? 0.85 : 0.7, ease: 'sine.inOut', onUpdate: () => wipe(el, o.p), onComplete: () => clear(el) }, i ? 0.55 + i * 0.6 : 0.3);
+            });
         }
 
         function resetDrawUI() {
@@ -1403,6 +1471,8 @@
             }
             if (id && poems.some(p => p.id === id)) {
                 displayPoem(id);
+                splitPoemLines();
+                if (FX) FX.still(poemCard);
                 showAILinks();
             }
         }
@@ -1503,6 +1573,7 @@
     </script>
     
     <script src="lotbook.js"></script>
+    <script src="bg-shader.js" defer></script>
 
     <script>
         if ('serviceWorker' in navigator) {
